@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif-brand: "Playfair Display", Georgia, serif;
+  --font-condensed: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-mono-tech: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-condensed);
+    background-color: #f6f0e0;
+    color: #1c2126;
+    background-image:
+      radial-gradient(rgba(138, 118, 84, 0.06) 1px, transparent 0),
+      radial-gradient(rgba(138, 118, 84, 0.04) 1px, transparent 0);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
+  }
+}
+
+/* Heritage parchment panel elevation & double-framed metal plate look */
+.heritage-card {
+  background-color: #fbf7ec;
+  border: 1.5px solid #c9bc9d;
+  box-shadow:
+    inset 0 0 0 3px #f6f0e0,
+    inset 0 0 0 4px rgba(196, 181, 148, 0.7),
+    0 2px 6px rgba(45, 36, 20, 0.08);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.heritage-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 3px #f6f0e0,
+    inset 0 0 0 4px rgba(176, 155, 116, 0.85),
+    0 6px 14px rgba(45, 36, 20, 0.12);
+}
+
+.heritage-filter-plate {
+  background-color: #f3ecda;
+  border: 1.5px solid #c5b694;
+  box-shadow:
+    inset 0 0 0 3px #efe6d1,
+    inset 0 0 0 4px rgba(191, 175, 140, 0.65),
+    0 1px 4px rgba(45, 36, 20, 0.06);
+}
+
+/* Tiny 3D brass corner rivets */
+.brass-rivet {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 32%, #e6c48a 0%, #b3803c 65%, #734c1b 100%);
+  box-shadow: 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 0.5px 0.5px rgba(0, 0, 0, 0.35);
+}
+
+/* Header stock gauge diagonal hatching */
+.gauge-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #d7cbb0,
+    #d7cbb0 3px,
+    #ebe3cf 3px,
+    #ebe3cf 6px
+  );
+}
+
+/* Mechanical tactile toggle switch track */
+.mech-switch-track {
+  box-shadow:
+    inset 0 1.5px 3px rgba(38, 30, 18, 0.25),
+    0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+.mech-switch-knob {
+  box-shadow:
+    0 1.5px 2px rgba(20, 16, 10, 0.35),
+    inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+
+/* Enamel beveled button style */
+.btn-brass {
+  background: linear-gradient(180deg, #d7bc88 0%, #c4a46b 100%);
+  border: 1px solid #9d7f4b;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 230, 0.55),
+    0 1px 2px rgba(45, 34, 16, 0.16);
+}
+.btn-brass:hover {
+  background: linear-gradient(180deg, #dec696 0%, #cca96e 100%);
+}
+.btn-brass:active {
+  transform: translateY(0.5px);
+}
+
+.btn-terracotta {
+  background: linear-gradient(180deg, #df6e34 0%, #cb5922 100%);
+  border: 1px solid #a34315;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 214, 188, 0.45),
+    0 1px 2px rgba(56, 22, 8, 0.2);
+}
+.btn-terracotta:hover {
+  background: linear-gradient(180deg, #e7783f 0%, #d46129 100%);
+}
+.btn-terracotta:active {
+  transform: translateY(0.5px);
+}
+
+/* Horizontal pinstripe header bar on filter plate */
+.pinstripe-bar {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(165, 148, 114, 0.35),
+    rgba(165, 148, 114, 0.35) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heritage-card {
+    transition: none;
+  }
+  .heritage-card:hover {
+    transform: none;
+  }
+}
