@@ -132,6 +132,23 @@ export function MarqueBadge({
           </text>
         </svg>
       );
+    default:
+      return (
+        <svg viewBox="0 0 28 28" className={className} aria-hidden="true">
+          <circle cx="14" cy="14" r="12" fill="#EFE6D2" stroke="#9D7F4B" strokeWidth="1.6" />
+          <text
+            x="14"
+            y="18"
+            textAnchor="middle"
+            fill="#2B2620"
+            fontSize="12"
+            fontWeight="800"
+            fontFamily="Georgia, serif"
+          >
+            {(manufacturer || 'A').trim().charAt(0).toUpperCase()}
+          </text>
+        </svg>
+      );
   }
 }
 

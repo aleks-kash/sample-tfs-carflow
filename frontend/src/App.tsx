@@ -3,12 +3,19 @@ import { Plus, RotateCcw, Undo2 } from 'lucide-react';
 import {
   BodySize,
   ChassisCar,
+  DealerLocation,
   FleetSettings,
   FuelType,
   ManufacturerKey,
   NavTab,
   PaintKey,
 } from './types/fleet';
+import {
+  createBackendCar,
+  deleteBackendCar,
+  fetchBackendFleetData,
+  updateBackendCar,
+} from './api/fleetApi';
 import {
   DEALER_LOCATIONS,
   DEFAULT_SETTINGS,
@@ -62,7 +69,13 @@ function loadStoredSettings(): FleetSettings {
 }
 
 export default function App() {
-  const [cars, setCars] = useState<ChassisCar[]>(loadStoredCars);
+  const [cars, setCars] = useState<ChassisCar[]>([]);
+  const [dealers, setDealers] = useState<DealerLocation[]>(DEALER_LOCATIONS);
+  const [manufacturers, setManufacturers] = useState<ManufacturerKey[]>([]);
+  const [o_mfr_id_map, setMfrIdMap] = useState<Record<string, number>>({});
+  const [o_dealer_id_map, setDealerIdMap] = useState<Record<string, number>>({});
+  const [is_loading, setLoading] = useState<boolean>(true);
+  const [text_api_error, setApiError] = useState<string | null>(null);
   const [settings, setSettings] = useState<FleetSettings>(loadStoredSettings);
   const [activeTab, setActiveTab] = useState<NavTab>('ALL_CARS');
   const [searchQuery, setSearchQuery] = useState('');
@@ -80,14 +93,31 @@ export default function App() {
     removedCar?: ChassisCar;
   } | null>(null);
 
-  // Persist changes to localStorage
+  // Load real fleet data from Laravel backend API
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_CARS_KEY, JSON.stringify(cars));
-    } catch {
-      // Ignore storage quota issues
-    }
-  }, [cars]);
+    let is_active = true;
+    setLoading(true);
+    setApiError(null);
+    fetchBackendFleetData()
+      .then((o_data) => {
+        if (!is_active) return;
+        setCars(o_data.a_cars);
+        setDealers(o_data.a_dealers);
+        setManufacturers(o_data.a_manufacturers.map((o_m) => o_m.key));
+        setMfrIdMap(o_data.o_manufacturer_id_by_key);
+        setDealerIdMap(o_data.o_dealer_id_by_key);
+      })
+      .catch((e_err: unknown) => {
+        if (!is_active) return;
+        setApiError(e_err instanceof Error ? e_err.message : 'Failed to load backend data.');
+      })
+      .finally(() => {
+        if (is_active) setLoading(false);
+      });
+    return () => {
+      is_active = false;
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -282,31 +312,50 @@ export default function App() {
     setModalOpen(true);
   };
 
-  const handleSaveCar = (savedCar: ChassisCar) => {
-    if (modalMode === 'edit') {
-      setCars((prev) =>
-        prev.map((c) => (c.id === savedCar.id ? savedCar : c))
-      );
+  const handleSaveCar = async (savedCar: ChassisCar) => {
+    try {
+      if (modalMode === 'edit' && savedCar.backendId) {
+        const o_updated = await updateBackendCar(
+          savedCar.backendId,
+          savedCar,
+          o_mfr_id_map,
+          o_dealer_id_map,
+        );
+        setCars((prev) => prev.map((c) => (c.id === savedCar.id ? o_updated : c)));
+        setToast({
+          message: `Updated Chassis #${o_updated.chassisNumber} (${o_updated.modelName}).`,
+        });
+      } else {
+        const o_created = await createBackendCar(savedCar, o_mfr_id_map, o_dealer_id_map);
+        setCars((prev) => [o_created, ...prev]);
+        setActiveTab('ALL_CARS');
+        setCurrentPage(1);
+        setToast({
+          message: `Registered Chassis #${o_created.chassisNumber} (${o_created.modelName}).`,
+        });
+      }
+      setModalOpen(false);
+    } catch (e_err: unknown) {
       setToast({
-        message: `Updated Chassis #${savedCar.chassisNumber} (${savedCar.modelName}).`,
-      });
-    } else {
-      setCars((prev) => [savedCar, ...prev]);
-      setActiveTab('ALL_CARS');
-      setCurrentPage(1);
-      setToast({
-        message: `Registered Chassis #${savedCar.chassisNumber} (${savedCar.modelName}).`,
+        message: e_err instanceof Error ? e_err.message : 'Failed to save car to backend.',
       });
     }
-    setModalOpen(false);
   };
 
-  const handleRemoveCar = (car: ChassisCar) => {
-    setCars((prev) => prev.filter((c) => c.id !== car.id));
-    setToast({
-      message: `Removed Chassis #${car.chassisNumber} (${car.modelName}) from logbook.`,
-      removedCar: car,
-    });
+  const handleRemoveCar = async (car: ChassisCar) => {
+    try {
+      if (car.backendId) {
+        await deleteBackendCar(car.backendId);
+      }
+      setCars((prev) => prev.filter((c) => c.id !== car.id));
+      setToast({
+        message: `Removed Chassis #${car.chassisNumber} (${car.modelName}) from logbook.`,
+      });
+    } catch (e_err: unknown) {
+      setToast({
+        message: e_err instanceof Error ? e_err.message : 'Failed to remove car from backend.',
+      });
+    }
   };
 
   const handleUndoRemove = () => {
@@ -351,18 +400,29 @@ export default function App() {
         searchQuery={searchQuery}
         onSearchChange={handleSearchChange}
         onAddCarClick={openAddModal}
-        dealerCount={48}
-        totalChassisStock={totalFleetStock}
+        dealerCount={dealers.length}
+        totalChassisStock={cars.length}
         settings={settings}
       />
 
       {/* Main Content Workspace */}
       <main className="flex-1 w-full max-w-[1380px] mx-auto px-4 sm:px-8 pt-4 pb-8">
+        {text_api_error && (
+          <div className="mb-4 px-4 py-3 rounded-[4px] bg-[#FCEAEA] border border-[#D48A8A] text-[14px] font-bold text-[#8E2424]">
+            {text_api_error}
+          </div>
+        )}
+        {is_loading && (
+          <div className="mb-4 px-4 py-3 rounded-[4px] bg-[#F3ECDA] border border-[#C9BC9D] text-[14px] font-bold tracking-wider text-[#4C4336] uppercase">
+            LOADING FLEET DATA FROM BACKEND...
+          </div>
+        )}
         {activeTab === 'ALL_CARS' && (
           <>
             <FilterPanel
               filters={filters}
-              dealers={DEALER_LOCATIONS}
+              dealers={dealers}
+              manufacturers={manufacturers}
               onToggleManufacturer={handleToggleManufacturer}
               onDealerChange={handleDealerChange}
               onToggleBodySize={handleToggleBodySize}
@@ -446,7 +506,7 @@ export default function App() {
         {activeTab === 'LOGBOOK' && (
           <LogbookDashboardView
             cars={cars}
-            dealers={DEALER_LOCATIONS}
+            dealers={dealers}
             onJumpToCatalog={(preset) => {
               setFilters({
                 ...EMPTY_FILTERS,
@@ -473,7 +533,7 @@ export default function App() {
 
         {activeTab === 'DEALERS' && (
           <DealerNetworkView
-            dealers={DEALER_LOCATIONS}
+            dealers={dealers}
             cars={cars}
             onSelectDealer={(dealerId) => {
               setFilters({ ...EMPTY_FILTERS, dealerId });
@@ -498,7 +558,7 @@ export default function App() {
         isOpen={modalOpen}
         mode={modalMode}
         car={selectedCar}
-        dealers={DEALER_LOCATIONS}
+        dealers={dealers}
         defaultStatus={settings.defaultStatus}
         distanceUnit={settings.distanceUnit}
         onClose={() => setModalOpen(false)}

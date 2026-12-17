@@ -1,10 +1,4 @@
-export type ManufacturerKey =
-  | 'PORSCHE'
-  | 'BMW'
-  | 'TOYOTA'
-  | 'TESLA'
-  | 'FORD'
-  | 'VOLVO';
+export type ManufacturerKey = string;
 
 export type BodySize = 'COMPACT' | 'SEDAN' | 'SUV' | 'TRUCK' | 'VAN';
 
@@ -67,6 +61,10 @@ export interface ChassisCar {
   year: number;
   mileageKm: number;
   notes?: string;
+  backendId?: number;
+  manufacturerId?: number;
+  dealerBackendId?: number | null;
+  price?: string;
 }
 
 export interface DealerLocation {

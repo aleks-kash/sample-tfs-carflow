@@ -21,6 +21,7 @@ export interface ActiveFilters {
 interface FilterPanelProps {
   filters: ActiveFilters;
   dealers: DealerLocation[];
+  manufacturers?: ManufacturerKey[];
   onToggleManufacturer: (marque: ManufacturerKey | 'ALL') => void;
   onDealerChange: (dealerId: string) => void;
   onToggleBodySize: (size: BodySize) => void;
@@ -47,6 +48,7 @@ const FUEL_TYPES: FuelType[] = ['PETROL', 'DIESEL', 'ELECTRIC', 'HYBRID'];
 export function FilterPanel({
   filters,
   dealers,
+  manufacturers,
   onToggleManufacturer,
   onDealerChange,
   onToggleBodySize,
@@ -55,6 +57,13 @@ export function FilterPanel({
   onRemoveChip,
   onClearAll,
 }: FilterPanelProps) {
+  const manufacturerSwitches: { key: ManufacturerKey | 'ALL'; label: string }[] =
+    manufacturers && manufacturers.length > 0
+      ? [
+          { key: 'ALL', label: 'ALL' },
+          ...manufacturers.map((s_mfr) => ({ key: s_mfr, label: s_mfr })),
+        ]
+      : MANUFACTURER_SWITCHES;
   const [isExpanded, setIsExpanded] = useState(true);
   const [marqueMenuOpen, setMarqueMenuOpen] = useState(false);
   const marqueDropdownRef = useRef<HTMLDivElement>(null);
@@ -83,7 +92,7 @@ export function FilterPanel({
   const isAllManufacturers = filters.manufacturers.length === 0;
 
   const manufacturerSummary = isAllManufacturers
-    ? `All Manufacturers (${MANUFACTURER_SWITCHES.length - 1})`
+    ? `All Manufacturers (${manufacturerSwitches.length - 1})`
     : filters.manufacturers.length <= 2
       ? filters.manufacturers.join(', ')
       : `${filters.manufacturers.length} Manufacturers Selected`;
@@ -174,7 +183,7 @@ export function FilterPanel({
                 aria-label="Manufacturer toggles"
                 className="absolute left-0 right-0 mt-1.5 z-30 bg-[#FBF7EC] border border-[#B9AA87] rounded-[5px] shadow-lg p-1.5 space-y-0.5 min-w-[215px]"
               >
-                {MANUFACTURER_SWITCHES.map((item) => {
+                {manufacturerSwitches.map((item) => {
                   const isOn =
                     item.key === 'ALL'
                       ? isAllManufacturers
