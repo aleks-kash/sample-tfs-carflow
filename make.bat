@@ -1,22 +1,66 @@
 @echo off
-setlocal enabledelayedexpansion
+
+if "%1"=="" goto help
+if "%1"=="help" goto help
+if "%1"=="init" goto init
+if "%1"=="up" goto up
+if "%1"=="down" goto down
+if "%1"=="restart" goto restart
+if "%1"=="logs" goto logs
 
 echo Unknown command: %1
 goto help
 
 :help
 echo Available commands:
-echo   make.bat init             - Copy .env.example to .env and start containers
+echo   make.bat init             - Copy .env, start containers, install vendor and node_modules
 echo   make.bat up               - Start containers in detached mode
+echo   make.bat down             - Stop and remove containers
+echo   make.bat restart          - Restart containers
+echo   make.bat logs             - Follow container logs
+goto :eof
 
 :init
 if not exist .env (
-    copy .env.example .env >nul
-    echo Created .env from .env.example
+    if exist .env.example (
+        copy .env.example .env >nul
+        echo Created .env from .env.example
+    )
 )
 docker compose up -d --build
-goto end
+if errorlevel 1 exit /b 1
+
+echo Installing Laravel dependencies (vendor)...
+docker compose exec -T php composer install --no-interaction
+if errorlevel 1 exit /b 1
+
+if not exist backend\.env (
+    if exist backend\.env.example (
+        copy backend\.env.example backend\.env >nul
+        echo Created backend\.env from backend\.env.example
+        docker compose exec -T php php artisan key:generate
+    )
+)
+
+echo Installing React dependencies (node_modules)...
+docker compose exec -T frontend npm install
+if errorlevel 1 exit /b 1
+
+echo Project initialized successfully
+goto :eof
 
 :up
 docker compose up -d
-goto end
+goto :eof
+
+:down
+docker compose down
+goto :eof
+
+:restart
+docker compose restart
+goto :eof
+
+:logs
+docker compose logs -f
+goto :eof
