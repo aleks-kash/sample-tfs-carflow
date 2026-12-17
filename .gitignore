@@ -1,2 +1,10 @@
+# Environment & Local Secrets
+.env
+.env.backup
+.env.production
+
+# IDEs and Editors
 .idea
+
+# Draft
 draft/

@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: Automotive Dealer & Fleet API
+  version: 1.0.0
+  description: API specification for Manufacturers, Dealers, and Cars CRUD & filtering
+paths:
+  /api/health:
+    get:
+      summary: Health check endpoint
+      responses:
+        '200':
+          description: Service is running
