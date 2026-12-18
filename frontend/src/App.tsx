@@ -532,7 +532,20 @@ export default function App() {
         {activeTab === 'DEALERS' && (
           <DealerNetworkView
             dealers={dealers}
+            dealerIdMap={o_dealer_id_map}
             cars={cars}
+            onDealerCreated={(o_created) => {
+              setDealers((a_prev) => [o_created.o_next, ...a_prev]);
+              setDealerIdMap((o_prev) => ({
+                ...o_prev,
+                [o_created.o_next.id]: o_created.k_dealer,
+              }));
+              setToast({ message: `Added dealer "${o_created.o_next.name}".` });
+            }}
+            onDealerUpdated={(o_updated) => {
+              setDealers((a_prev) => a_prev.map((o_d) => (o_d.id === o_updated.id ? o_updated : o_d)));
+              setToast({ message: `Updated dealer "${o_updated.name}".` });
+            }}
             onSelectDealer={(dealerId) => {
               const o_next = { ...EMPTY_FILTERS, dealerId };
               setCarsLoading(true);

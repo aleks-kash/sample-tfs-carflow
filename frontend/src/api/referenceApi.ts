@@ -321,6 +321,70 @@ export async function updateManufacturer(
 }
 
 /**
+ * Dealer record returned by `/api/v1/dealers`.
+ */
+export interface ReferenceDealer {
+  k_dealer: number;
+  k_city: number;
+  text_name: string;
+  i_employees: number;
+  i_cars_count?: number;
+  o_city?: ReferenceCity;
+}
+
+/**
+ * Creates a new dealer.
+ *
+ * @param k_city City primary key.
+ * @param text_name Dealership name.
+ * @param i_employees Employee count.
+ * @returns Created dealer record.
+ */
+export async function createDealer(
+  k_city: number,
+  text_name: string,
+  i_employees: number,
+): Promise<ReferenceDealer> {
+  const o_res = await fetch('/api/v1/dealers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ k_city, text_name, i_employees }),
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to create dealer.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceDealer };
+  return o_json.data;
+}
+
+/**
+ * Updates an existing dealer.
+ *
+ * @param k_dealer Dealer primary key.
+ * @param k_city City primary key.
+ * @param text_name Updated dealership name.
+ * @param i_employees Updated employee count.
+ * @returns Updated dealer record.
+ */
+export async function updateDealer(
+  k_dealer: number,
+  k_city: number,
+  text_name: string,
+  i_employees: number,
+): Promise<ReferenceDealer> {
+  const o_res = await fetch(`/api/v1/dealers/${k_dealer}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ k_city, text_name, i_employees }),
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to update dealer.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceDealer };
+  return o_json.data;
+}
+
+/**
  * Deletes a car model by primary key.
  *
  * @param k_car_model CarModel primary key.
