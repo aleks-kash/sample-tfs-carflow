@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\City;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -54,7 +55,17 @@ class CityService
             ]);
         }
 
-        $o_city->delete();
+        try {
+            $o_city->delete();
+        } catch (QueryException $e_query) {
+            if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
+                throw ValidationException::withMessages([
+                    'k_city' => ['Cannot delete city that still has dealers assigned.'],
+                ]);
+            }
+
+            throw $e_query;
+        }
     }
 }
 

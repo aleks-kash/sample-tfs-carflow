@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Manufacturer;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -54,6 +55,16 @@ class ManufacturerService
             ]);
         }
 
-        $o_manufacturer->delete();
+        try {
+            $o_manufacturer->delete();
+        } catch (QueryException $e_query) {
+            if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
+                throw ValidationException::withMessages([
+                    'k_manufacturer' => ['Cannot delete manufacturer that still has car models or cars assigned.'],
+                ]);
+            }
+
+            throw $e_query;
+        }
     }
 }

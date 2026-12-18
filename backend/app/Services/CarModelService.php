@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CarModel;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -54,7 +55,17 @@ class CarModelService
             ]);
         }
 
-        $o_car_model->delete();
+        try {
+            $o_car_model->delete();
+        } catch (QueryException $e_query) {
+            if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
+                throw ValidationException::withMessages([
+                    'k_car_model' => ['Cannot delete car model that still has cars assigned.'],
+                ]);
+            }
+
+            throw $e_query;
+        }
     }
 }
 

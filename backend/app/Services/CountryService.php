@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Country;
+use Illuminate\Database\QueryException;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -60,7 +61,17 @@ class CountryService
             ]);
         }
 
-        $o_country->delete();
+        try {
+            $o_country->delete();
+        } catch (QueryException $e_query) {
+            if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
+                throw ValidationException::withMessages([
+                    'k_country' => ['Cannot delete country that still has cities or manufacturers assigned.'],
+                ]);
+            }
+
+            throw $e_query;
+        }
     }
 }
 
