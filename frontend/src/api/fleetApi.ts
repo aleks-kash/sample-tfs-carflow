@@ -368,7 +368,7 @@ export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<B
     o_params.set('text_search', text_trimmed);
   }
 
-  const o_res = await fetch(`/api/cars?${o_params.toString()}`, {
+  const o_res = await fetch(`/api/v1/cars?${o_params.toString()}`, {
     headers: { Accept: 'application/json' },
   });
 
@@ -393,9 +393,9 @@ export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<B
  */
 export async function fetchBackendFleetData(): Promise<BackendFleetData> {
   const [o_cars_res, o_dealers_res, o_mfrs_res] = await Promise.all([
-    fetch('/api/cars?i_per_page=100'),
-    fetch('/api/dealers?i_per_page=100'),
-    fetch('/api/manufacturers?i_per_page=100'),
+    fetch('/api/v1/cars?i_per_page=100'),
+    fetch('/api/v1/dealers?i_per_page=100'),
+    fetch('/api/v1/manufacturers?i_per_page=100'),
   ]);
 
   if (!o_cars_res.ok || !o_dealers_res.ok || !o_mfrs_res.ok) {
@@ -454,7 +454,7 @@ export async function fetchBackendFleetData(): Promise<BackendFleetData> {
 }
 
 /**
- * Resolves an existing CarModel key for a manufacturer or creates it via POST /api/car-models.
+ * Resolves an existing CarModel key for a manufacturer or creates it via POST /api/v1/car-models.
  *
  * @param k_manufacturer Manufacturer primary key.
  * @param text_model_name Model name string.
@@ -464,7 +464,7 @@ async function resolveOrCreateCarModelKey(
   k_manufacturer: number,
   text_model_name: string,
 ): Promise<number> {
-  const o_list_res = await fetch(`/api/car-models?k_manufacturer=${k_manufacturer}&i_per_page=100`);
+  const o_list_res = await fetch(`/api/v1/car-models?k_manufacturer=${k_manufacturer}&i_per_page=100`);
   if (o_list_res.ok) {
     const o_list_json = (await o_list_res.json()) as ApiPaginatedResponse<ApiCarModel>;
     const o_found = o_list_json.data.find(
@@ -475,7 +475,7 @@ async function resolveOrCreateCarModelKey(
     }
   }
 
-  const o_create_res = await fetch('/api/car-models', {
+  const o_create_res = await fetch('/api/v1/car-models', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -514,7 +514,7 @@ export async function createBackendCar(
 
   const k_car_model = await resolveOrCreateCarModelKey(k_manufacturer, text_model);
 
-  const o_res = await fetch('/api/cars', {
+  const o_res = await fetch('/api/v1/cars', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -560,7 +560,7 @@ export async function updateBackendCar(
 
   const k_car_model = await resolveOrCreateCarModelKey(k_manufacturer, text_model);
 
-  const o_res = await fetch(`/api/cars/${k_car}`, {
+  const o_res = await fetch(`/api/v1/cars/${k_car}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
@@ -588,7 +588,7 @@ export async function updateBackendCar(
  * @param k_car Backend car primary key.
  */
 export async function deleteBackendCar(k_car: number): Promise<void> {
-  const o_res = await fetch(`/api/cars/${k_car}`, {
+  const o_res = await fetch(`/api/v1/cars/${k_car}`, {
     method: 'DELETE',
     headers: { Accept: 'application/json' },
   });

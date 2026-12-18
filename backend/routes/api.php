@@ -18,16 +18,17 @@ Route::get('/health', static function (): JsonResponse {
 });
 
 /**
- * Metadata endpoint providing filter options for the frontend.
+ * Versioned v1 RESTful API endpoints protected by rate limiting (`throttle:api`).
  */
-Route::get('/meta/filters', [MetaController::class, 'filters']);
+Route::prefix('v1')
+    ->middleware('throttle:api')
+    ->group(static function (): void {
+        Route::get('/meta/filters', [MetaController::class, 'filters']);
 
-/**
- * RESTful CRUD resources for reference tables and core fleet entities.
- */
-Route::apiResource('countries', CountryController::class);
-Route::apiResource('cities', CityController::class);
-Route::apiResource('car-models', CarModelController::class);
-Route::apiResource('manufacturers', ManufacturerController::class);
-Route::apiResource('dealers', DealerController::class);
-Route::apiResource('cars', CarController::class);
+        Route::apiResource('countries', CountryController::class);
+        Route::apiResource('cities', CityController::class);
+        Route::apiResource('car-models', CarModelController::class);
+        Route::apiResource('manufacturers', ManufacturerController::class);
+        Route::apiResource('dealers', DealerController::class);
+        Route::apiResource('cars', CarController::class);
+    });
