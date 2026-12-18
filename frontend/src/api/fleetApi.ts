@@ -9,41 +9,73 @@ import type {
 } from '../types/fleet';
 
 /**
+ * Raw country object returned by the Laravel API.
+ */
+interface ApiCountry {
+  k_country: number;
+  text_name: string;
+  s_code: string;
+}
+
+/**
+ * Raw city object returned by the Laravel API.
+ */
+interface ApiCity {
+  k_city: number;
+  k_country: number;
+  text_name: string;
+  o_country?: ApiCountry;
+}
+
+/**
  * Raw manufacturer object returned by the Laravel API.
  */
 interface ApiManufacturer {
-  id: number;
-  name: string;
-  country: string;
+  k_manufacturer: number;
+  k_country: number;
+  text_name: string;
+  o_country?: ApiCountry;
+}
+
+/**
+ * Raw car model object returned by the Laravel API.
+ */
+interface ApiCarModel {
+  k_car_model: number;
+  k_manufacturer: number;
+  text_name: string;
+  o_manufacturer?: ApiManufacturer;
 }
 
 /**
  * Raw dealer object returned by the Laravel API.
  */
 interface ApiDealer {
-  id: number;
-  name: string;
-  city: string;
-  country: string;
-  employees_count?: number;
-  cars_count?: number;
+  k_dealer: number;
+  k_city: number;
+  text_name: string;
+  i_employees?: number;
+  i_cars_count?: number;
+  o_city?: ApiCity;
 }
 
 /**
  * Raw car object returned by the Laravel API.
  */
 interface ApiCar {
-  id: number;
-  manufacturer_id: number;
-  dealer_id: number | null;
-  model: string;
-  size: string;
-  color: string;
-  fuel: string;
-  year: number;
-  price: string;
-  manufacturer?: ApiManufacturer;
-  dealer?: ApiDealer | null;
+  k_car: number;
+  k_car_model: number;
+  k_dealer: number | null;
+  id_size: number;
+  sid_size: string;
+  id_color: number;
+  sid_color: string;
+  id_fuel: number;
+  sid_fuel: string;
+  i_year: number;
+  m_price: string;
+  o_car_model?: ApiCarModel;
+  o_dealer?: ApiDealer | null;
 }
 
 /**
@@ -65,7 +97,7 @@ export interface BackendFleetData {
 }
 
 /**
- * Maps a backend color name to the closest heritage PaintKey, hex, and label.
+ * Maps a backend color SID to the closest heritage PaintKey, hex, and label.
  *
  * @param text_color Raw color string from backend.
  * @returns Paint mapping object.
@@ -95,31 +127,32 @@ function mapBackendColor(text_color: string): {
 }
 
 /**
- * Maps a heritage PaintKey back to a backend color name.
+ * Maps a heritage PaintKey back to a backend CarColor numeric ID.
  *
  * @param s_paint_key UI paint key.
- * @returns Backend color string.
+ * @returns Backend CarColor numeric ID.
  */
-function mapUiPaintToBackendColor(s_paint_key: PaintKey): string {
+function mapUiPaintToBackendColorId(s_paint_key: PaintKey): number {
   switch (s_paint_key) {
-    case 'Irish Green':
-      return 'Green';
-    case 'Guards Red':
-      return 'Red';
-    case 'Gulf Blue':
-      return 'Blue';
-    case 'Grand Prix White':
-      return 'White';
     case 'Onyx Black':
-      return 'Black';
+      return 1;
+    case 'Gulf Blue':
+      return 2;
     case 'Slate Gray':
+      return 3;
+    case 'Irish Green':
+      return 4;
+    case 'Guards Red':
+      return 5;
+    case 'Grand Prix White':
+      return 7;
     default:
-      return 'Silver';
+      return 6;
   }
 }
 
 /**
- * Maps a backend car size enum to the UI BodySize and SilhouetteVariant.
+ * Maps a backend car size SID to the UI BodySize and SilhouetteVariant.
  *
  * @param s_size Backend size string.
  * @returns Mapped UI body size and silhouette variant.
@@ -145,29 +178,49 @@ function mapBackendSize(s_size: string): {
 }
 
 /**
- * Maps a UI BodySize to a valid backend car size enum.
+ * Maps a UI BodySize to a backend CarSize numeric ID.
  *
  * @param s_body_size UI body size.
- * @returns Backend size enum string.
+ * @returns Backend CarSize numeric ID.
  */
-function mapUiSizeToBackend(s_body_size: BodySize): string {
+function mapUiSizeToBackendId(s_body_size: BodySize): number {
   switch (s_body_size) {
     case 'SUV':
-      return 'suv';
+      return 5;
     case 'TRUCK':
-      return 'truck';
+      return 6;
     case 'SEDAN':
-      return 'midsize';
+      return 3;
     case 'VAN':
-      return 'fullsize';
+      return 4;
     case 'COMPACT':
     default:
-      return 'compact';
+      return 2;
   }
 }
 
 /**
- * Maps a backend fuel enum to a UI FuelType.
+ * Maps a UI FuelType to a backend CarFuel numeric ID.
+ *
+ * @param s_fuel UI fuel type.
+ * @returns Backend CarFuel numeric ID.
+ */
+function mapUiFuelToBackendId(s_fuel: FuelType): number {
+  switch (s_fuel) {
+    case 'DIESEL':
+      return 2;
+    case 'ELECTRIC':
+      return 3;
+    case 'HYBRID':
+      return 4;
+    case 'PETROL':
+    default:
+      return 1;
+  }
+}
+
+/**
+ * Maps a backend fuel SID to a UI FuelType.
  *
  * @param s_fuel Backend fuel string.
  * @returns UI FuelType value.
@@ -181,41 +234,16 @@ function mapBackendFuel(s_fuel: string): FuelType {
 }
 
 /**
- * Maps a backend country name to a 2-letter region code and geographic region.
+ * Maps an ISO country code to a geographic region.
  *
- * @param text_country Country name.
- * @returns Country code and region.
+ * @param s_code Uppercase ISO country code.
+ * @returns Geographic region label.
  */
-function mapCountryRegion(text_country: string): {
-  s_code: string;
-  s_region: 'Europe' | 'North America' | 'Asia-Pacific';
-} {
-  const s_lower = text_country.toLowerCase();
-  if (s_lower.includes('united states') || s_lower.includes('usa')) {
-    return { s_code: 'US', s_region: 'North America' };
-  }
-  if (s_lower.includes('canada')) {
-    return { s_code: 'CA', s_region: 'North America' };
-  }
-  if (s_lower.includes('japan')) {
-    return { s_code: 'JP', s_region: 'Asia-Pacific' };
-  }
-  if (s_lower.includes('korea')) {
-    return { s_code: 'KR', s_region: 'Asia-Pacific' };
-  }
-  if (s_lower.includes('germany')) {
-    return { s_code: 'DE', s_region: 'Europe' };
-  }
-  if (s_lower.includes('ukraine')) {
-    return { s_code: 'UA', s_region: 'Europe' };
-  }
-  if (s_lower.includes('poland')) {
-    return { s_code: 'PL', s_region: 'Europe' };
-  }
-  if (s_lower.includes('united kingdom') || s_lower.includes('uk')) {
-    return { s_code: 'UK', s_region: 'Europe' };
-  }
-  return { s_code: text_country.slice(0, 2).toUpperCase() || 'EU', s_region: 'Europe' };
+function mapCodeToRegion(s_code: string): 'Europe' | 'North America' | 'Asia-Pacific' {
+  const s_upper = s_code.toUpperCase();
+  if (s_upper === 'US' || s_upper === 'CA') return 'North America';
+  if (s_upper === 'JP' || s_upper === 'KR') return 'Asia-Pacific';
+  return 'Europe';
 }
 
 /**
@@ -225,22 +253,24 @@ function mapCountryRegion(text_country: string): {
  * @returns Adapted ChassisCar object.
  */
 export function adaptApiCar(o_car: ApiCar): ChassisCar {
-  const text_mfr_name = (o_car.manufacturer?.name ?? `MFR ${o_car.manufacturer_id}`).toUpperCase();
-  const text_origin = (o_car.manufacturer?.country ?? 'GLOBAL').toUpperCase();
-  const o_paint = mapBackendColor(o_car.color);
-  const o_size = mapBackendSize(o_car.size);
-  const s_fuel = mapBackendFuel(o_car.fuel);
-  const o_country_info = mapCountryRegion(o_car.dealer?.country ?? text_origin);
-  const s_padded = String(o_car.id).padStart(3, '0');
+  const o_mfr = o_car.o_car_model?.o_manufacturer;
+  const text_mfr_name = (o_mfr?.text_name ?? 'UNKNOWN').toUpperCase();
+  const text_model_name = (o_car.o_car_model?.text_name ?? `MODEL ${o_car.k_car_model}`).toUpperCase();
+  const text_origin = (o_mfr?.o_country?.text_name ?? 'GLOBAL').toUpperCase();
+  const o_paint = mapBackendColor(o_car.sid_color);
+  const o_size = mapBackendSize(o_car.sid_size);
+  const s_fuel = mapBackendFuel(o_car.sid_fuel);
+  const s_code = o_car.o_dealer?.o_city?.o_country?.s_code ?? o_mfr?.o_country?.s_code ?? 'EU';
+  const s_padded = String(o_car.k_car).padStart(3, '0');
 
   return {
-    id: `car-${o_car.id}`,
-    backendId: o_car.id,
-    manufacturerId: o_car.manufacturer_id,
-    dealerBackendId: o_car.dealer_id,
-    price: o_car.price,
+    id: `car-${o_car.k_car}`,
+    backendId: o_car.k_car,
+    manufacturerId: o_mfr?.k_manufacturer,
+    dealerBackendId: o_car.k_dealer,
+    price: o_car.m_price,
     chassisNumber: s_padded,
-    modelName: `${text_mfr_name} ${o_car.model.toUpperCase()}`,
+    modelName: `${text_mfr_name} ${text_model_name}`,
     manufacturer: text_mfr_name,
     origin: text_origin,
     bodySize: o_size.s_body_size,
@@ -249,18 +279,18 @@ export function adaptApiCar(o_car: ApiCar): ChassisCar {
     paintLabel: o_paint.text_paint_label,
     paintHex: o_paint.s_paint_hex,
     fuel: s_fuel,
-    dealerId: o_car.dealer_id ? `dealer-${o_car.dealer_id}` : 'unassigned',
-    dealerName: o_car.dealer ? o_car.dealer.name.toUpperCase() : 'CENTRAL DEPOT',
-    dealerCity: o_car.dealer
-      ? `${o_car.dealer.city.toUpperCase()}, ${o_country_info.s_code}`
+    dealerId: o_car.k_dealer ? `dealer-${o_car.k_dealer}` : 'unassigned',
+    dealerName: o_car.o_dealer ? o_car.o_dealer.text_name.toUpperCase() : 'CENTRAL DEPOT',
+    dealerCity: o_car.o_dealer?.o_city
+      ? `${o_car.o_dealer.o_city.text_name.toUpperCase()}, ${s_code}`
       : 'UNASSIGNED',
-    chassisId: `${o_country_info.s_code}-${o_car.year}-${s_padded}`,
-    status: o_car.dealer_id ? 'IN STOCK · INSPECTED' : 'IN TRANSIT',
+    chassisId: `${s_code}-${o_car.i_year}-${s_padded}`,
+    status: o_car.k_dealer ? 'IN STOCK · INSPECTED' : 'IN TRANSIT',
     liveryPrimary: '#1A5634',
     liverySecondary: '#D6632A',
-    year: o_car.year,
-    mileageKm: Math.max(0, (2026 - o_car.year) * 1200),
-    notes: `Listed price: $${o_car.price} · Backend fuel: ${o_car.fuel.toUpperCase()} · Size: ${o_car.size.toUpperCase()}`,
+    year: o_car.i_year,
+    mileageKm: Math.max(0, (2026 - o_car.i_year) * 1200),
+    notes: `Listed price: $${o_car.m_price} · Fuel: ${o_car.sid_fuel} · Size: ${o_car.sid_size}`,
   };
 }
 
@@ -271,9 +301,9 @@ export function adaptApiCar(o_car: ApiCar): ChassisCar {
  */
 export async function fetchBackendFleetData(): Promise<BackendFleetData> {
   const [o_cars_res, o_dealers_res, o_mfrs_res] = await Promise.all([
-    fetch('/api/cars?per_page=100'),
-    fetch('/api/dealers?per_page=100'),
-    fetch('/api/manufacturers?per_page=100'),
+    fetch('/api/cars?i_per_page=100'),
+    fetch('/api/dealers?i_per_page=100'),
+    fetch('/api/manufacturers?i_per_page=100'),
   ]);
 
   if (!o_cars_res.ok || !o_dealers_res.ok || !o_mfrs_res.ok) {
@@ -288,18 +318,19 @@ export async function fetchBackendFleetData(): Promise<BackendFleetData> {
 
   const o_dealer_id_by_key: Record<string, number> = {};
   const a_dealers: DealerLocation[] = o_dealers_json.data.map((o_d) => {
-    const s_key = `dealer-${o_d.id}`;
-    o_dealer_id_by_key[s_key] = o_d.id;
-    const o_region_info = mapCountryRegion(o_d.country);
+    const s_key = `dealer-${o_d.k_dealer}`;
+    o_dealer_id_by_key[s_key] = o_d.k_dealer;
+    const s_code = o_d.o_city?.o_country?.s_code ?? 'EU';
+    const text_city_name = o_d.o_city?.text_name ?? 'UNKNOWN';
     return {
       id: s_key,
-      name: o_d.name.toUpperCase(),
-      city: `${o_d.city.toUpperCase()}, ${o_region_info.s_code}`,
-      countryCode: o_region_info.s_code,
-      region: o_region_info.s_region,
-      capacity: Math.max(20, (o_d.employees_count ?? 15) * 2),
-      baseStock: o_d.cars_count ?? 0,
-      leadName: `${o_d.employees_count ?? 15} Staff`,
+      name: o_d.text_name.toUpperCase(),
+      city: `${text_city_name.toUpperCase()}, ${s_code}`,
+      countryCode: s_code,
+      region: mapCodeToRegion(s_code),
+      capacity: Math.max(20, (o_d.i_employees ?? 15) * 2),
+      baseStock: o_d.i_cars_count ?? 0,
+      leadName: `${o_d.i_employees ?? 15} Staff`,
       auditGrade: 'A',
       established: 2015,
     };
@@ -307,16 +338,17 @@ export async function fetchBackendFleetData(): Promise<BackendFleetData> {
 
   const o_manufacturer_id_by_key: Record<string, number> = {};
   const a_manufacturers: ManufacturerInfo[] = o_mfrs_json.data.map((o_m) => {
-    const s_key = o_m.name.toUpperCase();
-    o_manufacturer_id_by_key[s_key] = o_m.id;
+    const s_key = o_m.text_name.toUpperCase();
+    o_manufacturer_id_by_key[s_key] = o_m.k_manufacturer;
+    const text_origin = o_m.o_country?.text_name ?? 'Global';
     return {
       key: s_key,
-      name: o_m.name,
-      origin: o_m.country,
+      name: o_m.text_name,
+      origin: text_origin,
       founded: 1937,
       liveryPrimary: '#1A5634',
       liverySecondary: '#D6632A',
-      specialty: `${o_m.country} Automotive Division`,
+      specialty: `${text_origin} Automotive Division`,
     };
   });
 
@@ -327,6 +359,45 @@ export async function fetchBackendFleetData(): Promise<BackendFleetData> {
     o_manufacturer_id_by_key,
     o_dealer_id_by_key,
   };
+}
+
+/**
+ * Resolves an existing CarModel key for a manufacturer or creates it via POST /api/car-models.
+ *
+ * @param k_manufacturer Manufacturer primary key.
+ * @param text_model_name Model name string.
+ * @returns Resolved `k_car_model` primary key.
+ */
+async function resolveOrCreateCarModelKey(
+  k_manufacturer: number,
+  text_model_name: string,
+): Promise<number> {
+  const o_list_res = await fetch(`/api/car-models?k_manufacturer=${k_manufacturer}&i_per_page=100`);
+  if (o_list_res.ok) {
+    const o_list_json = (await o_list_res.json()) as ApiPaginatedResponse<ApiCarModel>;
+    const o_found = o_list_json.data.find(
+      (o_item) => o_item.text_name.toLowerCase() === text_model_name.toLowerCase(),
+    );
+    if (o_found) {
+      return o_found.k_car_model;
+    }
+  }
+
+  const o_create_res = await fetch('/api/car-models', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      k_manufacturer,
+      text_name: text_model_name,
+    }),
+  });
+
+  if (!o_create_res.ok) {
+    throw new Error('Failed to create car model on backend.');
+  }
+
+  const o_created = (await o_create_res.json()) as { data: ApiCarModel };
+  return o_created.data.k_car_model;
 }
 
 /**
@@ -343,24 +414,25 @@ export async function createBackendCar(
   o_dealer_id_by_key: Record<string, number>,
 ): Promise<ChassisCar> {
   const i_first_mfr_id = Object.values(o_manufacturer_id_by_key)[0] ?? 1;
-  const i_mfr_id = o_manufacturer_id_by_key[o_car.manufacturer.toUpperCase()] ?? i_first_mfr_id;
-  const i_dealer_id = o_dealer_id_by_key[o_car.dealerId] ?? null;
-  const text_model = o_car.modelName
-    .replace(new RegExp(`^${o_car.manufacturer}\\s+`, 'i'), '')
-    .trim() || o_car.modelName;
+  const k_manufacturer = o_manufacturer_id_by_key[o_car.manufacturer.toUpperCase()] ?? i_first_mfr_id;
+  const k_dealer = o_dealer_id_by_key[o_car.dealerId] ?? null;
+  const text_model =
+    o_car.modelName.replace(new RegExp(`^${o_car.manufacturer}\\s+`, 'i'), '').trim() ||
+    o_car.modelName;
+
+  const k_car_model = await resolveOrCreateCarModelKey(k_manufacturer, text_model);
 
   const o_res = await fetch('/api/cars', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      manufacturer_id: i_mfr_id,
-      dealer_id: i_dealer_id,
-      model: text_model,
-      size: mapUiSizeToBackend(o_car.bodySize),
-      color: mapUiPaintToBackendColor(o_car.paintKey),
-      fuel: o_car.fuel.toLowerCase(),
-      year: o_car.year,
-      price: o_car.price ?? '45000.00',
+      k_car_model,
+      k_dealer,
+      id_size: mapUiSizeToBackendId(o_car.bodySize),
+      id_color: mapUiPaintToBackendColorId(o_car.paintKey),
+      id_fuel: mapUiFuelToBackendId(o_car.fuel),
+      i_year: o_car.year,
+      m_price: o_car.price ?? '45000.00',
     }),
   });
 
@@ -375,37 +447,38 @@ export async function createBackendCar(
 /**
  * Updates an existing car in the Laravel backend and returns the adapted ChassisCar.
  *
- * @param i_backend_id Backend car primary key.
+ * @param k_car Backend car primary key.
  * @param o_car UI car payload.
  * @param o_manufacturer_id_by_key Map of uppercase manufacturer names to backend IDs.
  * @param o_dealer_id_by_key Map of UI dealer IDs to backend IDs.
  * @returns Updated ChassisCar.
  */
 export async function updateBackendCar(
-  i_backend_id: number,
+  k_car: number,
   o_car: Omit<ChassisCar, 'id'>,
   o_manufacturer_id_by_key: Record<string, number>,
   o_dealer_id_by_key: Record<string, number>,
 ): Promise<ChassisCar> {
   const i_first_mfr_id = Object.values(o_manufacturer_id_by_key)[0] ?? 1;
-  const i_mfr_id = o_manufacturer_id_by_key[o_car.manufacturer.toUpperCase()] ?? i_first_mfr_id;
-  const i_dealer_id = o_dealer_id_by_key[o_car.dealerId] ?? null;
-  const text_model = o_car.modelName
-    .replace(new RegExp(`^${o_car.manufacturer}\\s+`, 'i'), '')
-    .trim() || o_car.modelName;
+  const k_manufacturer = o_manufacturer_id_by_key[o_car.manufacturer.toUpperCase()] ?? i_first_mfr_id;
+  const k_dealer = o_dealer_id_by_key[o_car.dealerId] ?? null;
+  const text_model =
+    o_car.modelName.replace(new RegExp(`^${o_car.manufacturer}\\s+`, 'i'), '').trim() ||
+    o_car.modelName;
 
-  const o_res = await fetch(`/api/cars/${i_backend_id}`, {
+  const k_car_model = await resolveOrCreateCarModelKey(k_manufacturer, text_model);
+
+  const o_res = await fetch(`/api/cars/${k_car}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      manufacturer_id: i_mfr_id,
-      dealer_id: i_dealer_id,
-      model: text_model,
-      size: mapUiSizeToBackend(o_car.bodySize),
-      color: mapUiPaintToBackendColor(o_car.paintKey),
-      fuel: o_car.fuel.toLowerCase(),
-      year: o_car.year,
-      price: o_car.price ?? '45000.00',
+      k_car_model,
+      k_dealer,
+      id_size: mapUiSizeToBackendId(o_car.bodySize),
+      id_color: mapUiPaintToBackendColorId(o_car.paintKey),
+      id_fuel: mapUiFuelToBackendId(o_car.fuel),
+      i_year: o_car.year,
+      m_price: o_car.price ?? '45000.00',
     }),
   });
 
@@ -420,10 +493,10 @@ export async function updateBackendCar(
 /**
  * Deletes a car from the Laravel backend.
  *
- * @param i_backend_id Backend car primary key.
+ * @param k_car Backend car primary key.
  */
-export async function deleteBackendCar(i_backend_id: number): Promise<void> {
-  const o_res = await fetch(`/api/cars/${i_backend_id}`, {
+export async function deleteBackendCar(k_car: number): Promise<void> {
+  const o_res = await fetch(`/api/cars/${k_car}`, {
     method: 'DELETE',
     headers: { Accept: 'application/json' },
   });
@@ -432,4 +505,3 @@ export async function deleteBackendCar(i_backend_id: number): Promise<void> {
     throw new Error('Failed to delete car on backend.');
   }
 }
-

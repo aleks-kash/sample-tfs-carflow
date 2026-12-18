@@ -2,9 +2,9 @@ import React from 'react';
 import { BodySize, FuelType, ManufacturerKey, SilhouetteVariant } from '../types/fleet';
 
 /**
- * Vintage motorsport spoked wire-wheel & gear emblem for AutoNexus header
+ * Vintage motorsport spoked wire-wheel & gear emblem for CarFlow header
  */
-export function AutoNexusCrest({ className = 'w-11 h-11' }: { className?: string }) {
+export function CarFlowCrest({ className = 'w-11 h-11' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 64 64"

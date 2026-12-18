@@ -33,8 +33,7 @@ import {
   SettingsView,
 } from './components/SecondaryViews';
 
-const STORAGE_CARS_KEY = 'autonexus_fleet_cars_v1';
-const STORAGE_SETTINGS_KEY = 'autonexus_fleet_settings_v1';
+const STORAGE_SETTINGS_KEY = 'carflow_fleet_settings_v1';
 
 const EMPTY_FILTERS: ActiveFilters = {
   manufacturers: [],
@@ -43,20 +42,6 @@ const EMPTY_FILTERS: ActiveFilters = {
   paints: [],
   fuels: [],
 };
-
-function loadStoredCars(): ChassisCar[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_CARS_KEY);
-    if (!raw) return INITIAL_CARS;
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
-    }
-    return INITIAL_CARS;
-  } catch {
-    return INITIAL_CARS;
-  }
-}
 
 function loadStoredSettings(): FleetSettings {
   try {
@@ -96,8 +81,6 @@ export default function App() {
   // Load real fleet data from Laravel backend API
   useEffect(() => {
     let is_active = true;
-    setLoading(true);
-    setApiError(null);
     fetchBackendFleetData()
       .then((o_data) => {
         if (!is_active) return;
@@ -194,19 +177,10 @@ export default function App() {
   const totalPages = Math.max(1, Math.ceil(filteredCars.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages);
 
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
   const paginatedCars = useMemo(() => {
     const start = (safePage - 1) * itemsPerPage;
     return filteredCars.slice(start, start + itemsPerPage);
   }, [filteredCars, safePage, itemsPerPage]);
-
-  // Header aggregated stock metric (scales live with adds/removes around the 1,482 heritage figure)
-  const totalFleetStock = 1458 + cars.length;
 
   // Filter Handlers
   const handleToggleManufacturer = (marque: ManufacturerKey | 'ALL') => {
@@ -374,7 +348,7 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `autonexus-fleet-logbook-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `carflow-fleet-logbook-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -388,7 +362,7 @@ export default function App() {
     setFilters(EMPTY_FILTERS);
     setSearchQuery('');
     setCurrentPage(1);
-    setToast({ message: 'Restored default 24-car AutoNexus heritage registry.' });
+    setToast({ message: 'Restored default 24-car CarFlow heritage registry.' });
   };
 
   return (
@@ -554,8 +528,10 @@ export default function App() {
       </main>
 
       {/* Add / Edit / Inspect Chassis Modal */}
-      <CarModal
-        isOpen={modalOpen}
+      {modalOpen && (
+        <CarModal
+          key={`${modalMode}-${selectedCar?.id ?? 'new'}`}
+          isOpen={modalOpen}
         mode={modalMode}
         car={selectedCar}
         dealers={dealers}
@@ -563,8 +539,9 @@ export default function App() {
         distanceUnit={settings.distanceUnit}
         onClose={() => setModalOpen(false)}
         onSave={handleSaveCar}
-        onSwitchToEdit={() => setModalMode('edit')}
-      />
+          onSwitchToEdit={() => setModalMode('edit')}
+        />
+      )}
 
       {/* Heritage Feedback Toast with Undo */}
       {toast && (

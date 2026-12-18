@@ -59,58 +59,48 @@ export function CarModal({
   onSave,
   onSwitchToEdit,
 }: CarModalProps) {
-  const [chassisNumber, setChassisNumber] = useState('704');
-  const [modelName, setModelName] = useState('');
-  const [manufacturer, setManufacturer] = useState<ManufacturerKey>('PORSCHE');
-  const [bodySize, setBodySize] = useState<BodySize>('SEDAN');
-  const [paintKey, setPaintKey] = useState<PaintKey>('Gulf Blue');
-  const [paintLabel, setPaintLabel] = useState('GULF BLUE (#38)');
-  const [fuel, setFuel] = useState<FuelType>('ELECTRIC');
-  const [dealerId, setDealerId] = useState(dealers[0]?.id ?? 'apex-berlin');
-  const [chassisId, setChassisId] = useState('DE-742-10');
-  const [status, setStatus] = useState<InspectionStatus>(defaultStatus);
-  const [year, setYear] = useState(2025);
-  const [mileageKm, setMileageKm] = useState(1200);
-  const [notes, setNotes] = useState('');
+  const isEditOrInspect = Boolean(car && (mode === 'edit' || mode === 'inspect'));
+  const [chassisNumber, setChassisNumber] = useState(
+    () => (isEditOrInspect && car ? car.chassisNumber : String(Math.floor(650 + Math.random() * 340))),
+  );
+  const [modelName, setModelName] = useState(
+    isEditOrInspect && car ? car.modelName : 'PORSCHE 911 TARGA 4S',
+  );
+  const [manufacturer, setManufacturer] = useState<ManufacturerKey>(
+    isEditOrInspect && car ? car.manufacturer : 'PORSCHE',
+  );
+  const [bodySize, setBodySize] = useState<BodySize>(
+    isEditOrInspect && car ? car.bodySize : 'SEDAN',
+  );
+  const [paintKey, setPaintKey] = useState<PaintKey>(
+    isEditOrInspect && car ? car.paintKey : 'Irish Green',
+  );
+  const [paintLabel, setPaintLabel] = useState(
+    isEditOrInspect && car ? car.paintLabel : 'Irish Green (#14)',
+  );
+  const [fuel, setFuel] = useState<FuelType>(
+    isEditOrInspect && car ? car.fuel : 'PETROL',
+  );
+  const [dealerId, setDealerId] = useState(
+    isEditOrInspect && car ? car.dealerId : (dealers[0]?.id ?? 'apex-berlin'),
+  );
+  const [chassisId, setChassisId] = useState(
+    () =>
+      isEditOrInspect && car
+        ? car.chassisId
+        : `DE-${Math.floor(100 + Math.random() * 899)}-${Math.floor(10 + Math.random() * 89)}`,
+  );
+  const [status, setStatus] = useState<InspectionStatus>(
+    isEditOrInspect && car ? car.status : defaultStatus,
+  );
+  const [year, setYear] = useState(isEditOrInspect && car ? car.year : 2025);
+  const [mileageKm, setMileageKm] = useState(isEditOrInspect && car ? car.mileageKm : 450);
+  const [notes, setNotes] = useState(
+    isEditOrInspect && car ? (car.notes ?? '') : 'Factory heritage delivery inspection completed.',
+  );
   const [error, setError] = useState('');
   const [paintMenuOpen, setPaintMenuOpen] = useState(false);
   const paintDropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setError('');
-    setPaintMenuOpen(false);
-    if (car && (mode === 'edit' || mode === 'inspect')) {
-      setChassisNumber(car.chassisNumber);
-      setModelName(car.modelName);
-      setManufacturer(car.manufacturer);
-      setBodySize(car.bodySize);
-      setPaintKey(car.paintKey);
-      setPaintLabel(car.paintLabel);
-      setFuel(car.fuel);
-      setDealerId(car.dealerId);
-      setChassisId(car.chassisId);
-      setStatus(car.status);
-      setYear(car.year);
-      setMileageKm(car.mileageKm);
-      setNotes(car.notes ?? '');
-    } else {
-      const randNum = String(Math.floor(650 + Math.random() * 340));
-      setChassisNumber(randNum);
-      setModelName('PORSCHE 911 TARGA 4S');
-      setManufacturer('PORSCHE');
-      setBodySize('SEDAN');
-      setPaintKey('Irish Green');
-      setPaintLabel('Irish Green (#14)');
-      setFuel('PETROL');
-      setDealerId(dealers[0]?.id ?? 'apex-berlin');
-      setChassisId(`DE-${Math.floor(100 + Math.random() * 899)}-${Math.floor(10 + Math.random() * 89)}`);
-      setStatus(defaultStatus);
-      setYear(2025);
-      setMileageKm(450);
-      setNotes('Factory heritage delivery inspection completed.');
-    }
-  }, [isOpen, mode, car, dealers, defaultStatus]);
 
   useEffect(() => {
     if (!isOpen) return;

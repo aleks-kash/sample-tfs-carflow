@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { FleetSettings, NavTab } from '../types/fleet';
-import { AutoNexusCrest } from './HeritageIcons';
+import { CarFlowCrest } from './HeritageIcons';
 
 interface HeaderNavProps {
   activeTab: NavTab;
@@ -38,13 +38,13 @@ export function HeaderNav({
           onClick={() => onTabChange('ALL_CARS')}
           className="flex items-center gap-3 text-left group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B5836] rounded"
         >
-          <AutoNexusCrest className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 transition-transform duration-200 group-hover:rotate-12" />
+          <CarFlowCrest className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 transition-transform duration-200 group-hover:rotate-12" />
           <div>
             <h1
               className="text-[25px] sm:text-[28px] leading-none font-extrabold tracking-tight text-[#1D252C]"
               style={{ fontFamily: 'var(--font-serif-brand)' }}
             >
-              AutoNexus
+              CarFlow
             </h1>
             <p className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.15em] text-[#5B5243] uppercase mt-1 whitespace-nowrap">
               HERITAGE FLEET &amp; DEALER LOG
