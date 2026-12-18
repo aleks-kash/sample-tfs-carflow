@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 /**
  * Represents a car dealership entity.
@@ -65,6 +66,23 @@ class Dealer extends BaseModel
     public function city(): BelongsTo
     {
         return $this->belongsTo(City::class, 'k_city', 'k_city');
+    }
+
+    /**
+     * Country in which this dealership operates, resolved through its city.
+     *
+     * @return HasOneThrough<Country, City, $this>
+     */
+    public function country(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            Country::class,
+            City::class,
+            'k_city',
+            'k_country',
+            'k_city',
+            'k_country'
+        );
     }
 
     /**

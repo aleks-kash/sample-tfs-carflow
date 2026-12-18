@@ -8,6 +8,7 @@ use App\Enums\CarSize;
 use Database\Factories\CarFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 
 /**
  * Represents an individual car entity.
@@ -92,6 +93,23 @@ class Car extends BaseModel
     public function carModel(): BelongsTo
     {
         return $this->belongsTo(CarModel::class, 'k_car_model', 'k_car_model');
+    }
+
+    /**
+     * Manufacturer of this car resolved through its car model.
+     *
+     * @return HasOneThrough<Manufacturer, CarModel, $this>
+     */
+    public function manufacturer(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            Manufacturer::class,
+            CarModel::class,
+            'k_car_model',
+            'k_manufacturer',
+            'k_car_model',
+            'k_manufacturer'
+        );
     }
 
     /**

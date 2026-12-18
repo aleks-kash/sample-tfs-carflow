@@ -5,9 +5,8 @@ namespace App\Enums;
 /**
  * Trait for int-backed Enum classes with numeric IDs and string SID codes.
  *
- * @property-read int $value Positive numeric ID of the enum case.
- * @property-read string $name Constant-style name of the enum case.
- * @method static list<static> cases() Returns all cases defined on the enum.
+ * @mixin \BackedEnum
+ * @method static list<static&\BackedEnum> cases() Returns all cases defined on the enum.
  */
 trait EnumTrait
 {
