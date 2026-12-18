@@ -52,8 +52,9 @@ services:
       - ./frontend:/var/www/frontend
     ports:
       - "5173:5173"
-    # Keep the container running until React/Vite is installed.
-    command: tail -f /dev/null
+    environment:
+      VITE_PROXY_TARGET: http://nginx:80
+    command: sh -c "npm install && npm run dev -- --host"
     networks:
       - app_network
 

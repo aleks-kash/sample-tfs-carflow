@@ -1,12 +1,16 @@
-# AutoNexus Fleet (Laravel + React)
+# CarFlow Fleet (Laravel + React)
 
-Full-stack application managing **Manufacturers**, **Dealers**, and **Cars** with CRUD operations and live multi-criteria filtering.
+Full-stack application managing **Countries**, **Cities**, **Manufacturers**, **Car Models**, **Dealers**, and **Cars** with RESTful CRUD operations, int-backed enums, and live multi-criteria filtering.
 
-## Quick Start (Docker)
+## Quick Start (Docker & Make)
 
-1. Start all services:
+1. Initialize the project (copies `.env`, builds & starts containers, installs Composer and npm dependencies):
    ```sh
-   docker compose up -d --build
+   # Linux / macOS
+   make init
+
+   # Windows (PowerShell / CMD)
+   .\make.bat init
    ```
 2. Run database migrations and seed sample data:
    ```sh
@@ -19,4 +23,10 @@ Full-stack application managing **Manufacturers**, **Dealers**, and **Cars** wit
 4. Open the application:
    - Frontend: http://localhost:5173
    - Backend API: http://localhost:8080/api/health
-   - OpenAPI spec: `docs/openapi.yaml`
+
+## Useful Make Commands
+
+- `make up` / `.\make.bat up` — start containers in detached mode
+- `make down` / `.\make.bat down` — stop and remove containers
+- `make restart` / `.\make.bat restart` — restart containers
+- `make logs` / `.\make.bat logs` — follow container logs
