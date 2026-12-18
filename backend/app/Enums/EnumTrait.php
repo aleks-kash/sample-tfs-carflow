@@ -26,7 +26,7 @@ trait EnumTrait
      * - Key: positive numeric ID (`int`).
      * - Value: enum case instance (`static`).
      *
-     * @return array<int, static>
+     * @return array<int, static&\BackedEnum>
      * @throws \LogicException When the enum has no valid positive integer cases.
      */
     public static function all(): array
@@ -95,7 +95,7 @@ trait EnumTrait
     /**
      * Returns the default element (the case with the smallest positive numeric ID).
      *
-     * @return static The default enum case.
+     * @return static&\BackedEnum The default enum case.
      */
     public static function default(): static
     {
@@ -128,7 +128,7 @@ trait EnumTrait
     /**
      * Returns a random enum element.
      *
-     * @return static A random enum case.
+     * @return static&\BackedEnum A random enum case.
      */
     public static function random(): static
     {
@@ -172,7 +172,7 @@ trait EnumTrait
      * Finds an enum element by its numeric ID.
      *
      * @param int $id_value Numeric ID to search for.
-     * @return static Matching enum case.
+     * @return static&\BackedEnum Matching enum case.
      * @throws \InvalidArgumentException When the ID is not found.
      */
     public static function idSid(int $id_value): static
@@ -211,7 +211,7 @@ trait EnumTrait
      * Finds an enum element by its letter code (case-insensitive).
      *
      * @param string $sid_code Letter code to search for.
-     * @return static Matching enum case.
+     * @return static&\BackedEnum Matching enum case.
      * @throws \InvalidArgumentException When the code is not found.
      */
     public static function sidId(string $sid_code): static
