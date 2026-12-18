@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexManufacturerRequest;
 use App\Http\Requests\StoreManufacturerRequest;
 use App\Http\Requests\UpdateManufacturerRequest;
 use App\Http\Resources\ManufacturerResource;
 use App\Models\Manufacturer;
 use App\Services\ManufacturerService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -30,13 +30,14 @@ class ManufacturerController extends Controller
     /**
      * Returns a paginated list of manufacturers with optional name search.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param IndexManufacturerRequest $o_request Validated index request.
      * @return AnonymousResourceCollection
      */
-    public function index(Request $o_request): AnonymousResourceCollection
+    public function index(IndexManufacturerRequest $o_request): AnonymousResourceCollection
     {
-        $i_per_page = min(100, max(1, (int) $o_request->integer('i_per_page', 15)));
-        $text_search = trim((string) $o_request->query('text_search', ''));
+        $a_params = $o_request->validated();
+        $i_per_page = isset($a_params['i_per_page']) ? (int) $a_params['i_per_page'] : 15;
+        $text_search = trim((string) ($a_params['text_search'] ?? ''));
 
         $o_query = Manufacturer::query()
             ->with('country')

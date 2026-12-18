@@ -3,20 +3,30 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCountryRequest;
+use App\Http\Requests\UpdateCountryRequest;
 use App\Http\Resources\CountryResource;
 use App\Models\Country;
+use App\Services\CountryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * RESTful API controller for managing Country reference records.
  */
 class CountryController extends Controller
 {
+    /**
+     * Initializes the controller with its service dependency.
+     *
+     * @param CountryService $o_country_service Business logic service for countries.
+     */
+    public function __construct(
+        private readonly CountryService $o_country_service
+    ) {}
+
     /**
      * Returns a paginated list of countries ordered by name.
      *
@@ -37,18 +47,12 @@ class CountryController extends Controller
     /**
      * Creates a new country record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param StoreCountryRequest $o_request Validated store request.
      * @return JsonResponse
      */
-    public function store(Request $o_request): JsonResponse
+    public function store(StoreCountryRequest $o_request): JsonResponse
     {
-        $a_data = $o_request->validate([
-            'text_name' => ['required', 'string', 'max:120', 'unique:countries,text_name'],
-            's_code' => ['required', 'string', 'max:8', 'unique:countries,s_code'],
-        ]);
-        $a_data['s_code'] = strtoupper($a_data['s_code']);
-
-        $o_country = Country::query()->create($a_data)->loadCount(['cities', 'manufacturers']);
+        $o_country = $this->o_country_service->create($o_request->validated());
 
         return (new CountryResource($o_country))
             ->response()
@@ -69,56 +73,27 @@ class CountryController extends Controller
     /**
      * Updates an existing country record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param UpdateCountryRequest $o_request Validated update request.
      * @param Country $country Route-bound country model.
      * @return CountryResource
      */
-    public function update(Request $o_request, Country $country): CountryResource
+    public function update(UpdateCountryRequest $o_request, Country $country): CountryResource
     {
-        $a_data = $o_request->validate([
-            'text_name' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:120',
-                Rule::unique('countries', 'text_name')->ignore($country->k_country, 'k_country'),
-            ],
-            's_code' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:8',
-                Rule::unique('countries', 's_code')->ignore($country->k_country, 'k_country'),
-            ],
-        ]);
-        if (isset($a_data['s_code'])) {
-            $a_data['s_code'] = strtoupper($a_data['s_code']);
-        }
+        $o_updated = $this->o_country_service->update($country, $o_request->validated());
 
-        $country->update($a_data);
-
-        return new CountryResource($country->fresh()?->loadCount(['cities', 'manufacturers']) ?? $country);
+        return new CountryResource($o_updated);
     }
 
     /**
-     * Deletes a country if no cities or manufacturers reference it.
+     * Deletes a country record if unused.
      *
      * @param Country $country Route-bound country model.
      * @return Response
-     *
-     * @throws ValidationException When cities or manufacturers still reference this country.
      */
     public function destroy(Country $country): Response
     {
-        if ($country->cities()->exists() || $country->manufacturers()->exists()) {
-            throw ValidationException::withMessages([
-                'k_country' => ['Cannot delete country that still has cities or manufacturers assigned.'],
-            ]);
-        }
-
-        $country->delete();
+        $this->o_country_service->delete($country);
 
         return response()->noContent();
     }
 }
-

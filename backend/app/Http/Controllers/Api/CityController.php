@@ -3,20 +3,30 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCityRequest;
+use App\Http\Requests\UpdateCityRequest;
 use App\Http\Resources\CityResource;
 use App\Models\City;
+use App\Services\CityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * RESTful API controller for managing City reference records.
  */
 class CityController extends Controller
 {
+    /**
+     * Initializes the controller with its service dependency.
+     *
+     * @param CityService $o_city_service Business logic service for cities.
+     */
+    public function __construct(
+        private readonly CityService $o_city_service
+    ) {}
+
     /**
      * Returns a paginated list of cities, optionally filtered by `k_country`.
      *
@@ -41,25 +51,14 @@ class CityController extends Controller
     }
 
     /**
-     * Creates a new city record within a country.
+     * Creates a new city record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param StoreCityRequest $o_request Validated store request.
      * @return JsonResponse
      */
-    public function store(Request $o_request): JsonResponse
+    public function store(StoreCityRequest $o_request): JsonResponse
     {
-        $k_country = (int) $o_request->input('k_country');
-        $a_data = $o_request->validate([
-            'k_country' => ['required', 'integer', 'exists:countries,k_country'],
-            'text_name' => [
-                'required',
-                'string',
-                'max:120',
-                Rule::unique('cities', 'text_name')->where('k_country', $k_country),
-            ],
-        ]);
-
-        $o_city = City::query()->create($a_data)->load('country')->loadCount('dealers');
+        $o_city = $this->o_city_service->create($o_request->validated());
 
         return (new CityResource($o_city))
             ->response()
@@ -80,50 +79,27 @@ class CityController extends Controller
     /**
      * Updates an existing city record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param UpdateCityRequest $o_request Validated update request.
      * @param City $city Route-bound city model.
      * @return CityResource
      */
-    public function update(Request $o_request, City $city): CityResource
+    public function update(UpdateCityRequest $o_request, City $city): CityResource
     {
-        $k_country = (int) ($o_request->input('k_country') ?? $city->k_country);
-        $a_data = $o_request->validate([
-            'k_country' => ['sometimes', 'required', 'integer', 'exists:countries,k_country'],
-            'text_name' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:120',
-                Rule::unique('cities', 'text_name')
-                    ->where('k_country', $k_country)
-                    ->ignore($city->k_city, 'k_city'),
-            ],
-        ]);
+        $o_updated = $this->o_city_service->update($city, $o_request->validated());
 
-        $city->update($a_data);
-
-        return new CityResource($city->fresh(['country'])?->loadCount('dealers') ?? $city);
+        return new CityResource($o_updated);
     }
 
     /**
-     * Deletes a city if no dealers reference it.
+     * Deletes a city record if unused.
      *
      * @param City $city Route-bound city model.
      * @return Response
-     *
-     * @throws ValidationException When dealers still reference this city.
      */
     public function destroy(City $city): Response
     {
-        if ($city->dealers()->exists()) {
-            throw ValidationException::withMessages([
-                'k_city' => ['Cannot delete city that still has dealers assigned.'],
-            ]);
-        }
-
-        $city->delete();
+        $this->o_city_service->delete($city);
 
         return response()->noContent();
     }
 }
-

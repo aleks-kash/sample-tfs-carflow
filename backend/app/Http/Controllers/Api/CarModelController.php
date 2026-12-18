@@ -3,20 +3,30 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StoreCarModelRequest;
+use App\Http\Requests\UpdateCarModelRequest;
 use App\Http\Resources\CarModelResource;
 use App\Models\CarModel;
+use App\Services\CarModelService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * RESTful API controller for managing CarModel reference records.
  */
 class CarModelController extends Controller
 {
+    /**
+     * Initializes the controller with its service dependency.
+     *
+     * @param CarModelService $o_car_model_service Business logic service for car models.
+     */
+    public function __construct(
+        private readonly CarModelService $o_car_model_service
+    ) {}
+
     /**
      * Returns a paginated list of car models, optionally filtered by `k_manufacturer`.
      *
@@ -41,28 +51,14 @@ class CarModelController extends Controller
     }
 
     /**
-     * Creates a new car model record for a manufacturer.
+     * Creates a new car model record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param StoreCarModelRequest $o_request Validated store request.
      * @return JsonResponse
      */
-    public function store(Request $o_request): JsonResponse
+    public function store(StoreCarModelRequest $o_request): JsonResponse
     {
-        $k_manufacturer = (int) $o_request->input('k_manufacturer');
-        $a_data = $o_request->validate([
-            'k_manufacturer' => ['required', 'integer', 'exists:manufacturers,k_manufacturer'],
-            'text_name' => [
-                'required',
-                'string',
-                'max:120',
-                Rule::unique('car_models', 'text_name')->where('k_manufacturer', $k_manufacturer),
-            ],
-        ]);
-
-        $o_model = CarModel::query()
-            ->create($a_data)
-            ->load('manufacturer.country')
-            ->loadCount('cars');
+        $o_model = $this->o_car_model_service->create($o_request->validated());
 
         return (new CarModelResource($o_model))
             ->response()
@@ -83,50 +79,27 @@ class CarModelController extends Controller
     /**
      * Updates an existing car model record.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param UpdateCarModelRequest $o_request Validated update request.
      * @param CarModel $car_model Route-bound car model.
      * @return CarModelResource
      */
-    public function update(Request $o_request, CarModel $car_model): CarModelResource
+    public function update(UpdateCarModelRequest $o_request, CarModel $car_model): CarModelResource
     {
-        $k_manufacturer = (int) ($o_request->input('k_manufacturer') ?? $car_model->k_manufacturer);
-        $a_data = $o_request->validate([
-            'k_manufacturer' => ['sometimes', 'required', 'integer', 'exists:manufacturers,k_manufacturer'],
-            'text_name' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:120',
-                Rule::unique('car_models', 'text_name')
-                    ->where('k_manufacturer', $k_manufacturer)
-                    ->ignore($car_model->k_car_model, 'k_car_model'),
-            ],
-        ]);
+        $o_updated = $this->o_car_model_service->update($car_model, $o_request->validated());
 
-        $car_model->update($a_data);
-
-        return new CarModelResource($car_model->fresh(['manufacturer.country'])?->loadCount('cars') ?? $car_model);
+        return new CarModelResource($o_updated);
     }
 
     /**
-     * Deletes a car model if no cars reference it.
+     * Deletes a car model record if unused.
      *
      * @param CarModel $car_model Route-bound car model.
      * @return Response
-     *
-     * @throws ValidationException When cars still reference this model.
      */
     public function destroy(CarModel $car_model): Response
     {
-        if ($car_model->cars()->exists()) {
-            throw ValidationException::withMessages([
-                'k_car_model' => ['Cannot delete car model that still has cars assigned.'],
-            ]);
-        }
-
-        $car_model->delete();
+        $this->o_car_model_service->delete($car_model);
 
         return response()->noContent();
     }
 }
-

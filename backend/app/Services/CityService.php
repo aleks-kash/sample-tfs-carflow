@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\City;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Business logic service for managing City reference entities.
+ */
+class CityService
+{
+    /**
+     * Creates a new city record within a country.
+     *
+     * @param array{k_country: int, text_name: string} $a_data Validated city payload.
+     * @return City
+     */
+    public function create(array $a_data): City
+    {
+        /** @var City $o_city */
+        $o_city = City::query()->create($a_data);
+
+        return $o_city->load('country')->loadCount('dealers');
+    }
+
+    /**
+     * Updates an existing city record.
+     *
+     * @param City $o_city City model instance to update.
+     * @param array{k_country?: int, text_name?: string} $a_data Validated update payload.
+     * @return City
+     */
+    public function update(City $o_city, array $a_data): City
+    {
+        $o_city->update($a_data);
+
+        return $o_city->fresh(['country'])?->loadCount('dealers') ?? $o_city;
+    }
+
+    /**
+     * Deletes a city if no dealers reference it.
+     *
+     * @param City $o_city City model instance to delete.
+     * @return void
+     *
+     * @throws ValidationException When dealers still reference this city.
+     */
+    public function delete(City $o_city): void
+    {
+        if ($o_city->dealers()->exists()) {
+            throw ValidationException::withMessages([
+                'k_city' => ['Cannot delete city that still has dealers assigned.'],
+            ]);
+        }
+
+        $o_city->delete();
+    }
+}
+
