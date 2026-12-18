@@ -273,6 +273,54 @@ export async function updateCarModel(
 }
 
 /**
+ * Creates a new manufacturer.
+ *
+ * @param k_country Country primary key.
+ * @param text_name Manufacturer name.
+ * @returns Created manufacturer record.
+ */
+export async function createManufacturer(
+  k_country: number,
+  text_name: string,
+): Promise<ReferenceManufacturer> {
+  const o_res = await fetch('/api/v1/manufacturers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ k_country, text_name }),
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to create manufacturer.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceManufacturer };
+  return o_json.data;
+}
+
+/**
+ * Updates an existing manufacturer.
+ *
+ * @param k_manufacturer Manufacturer primary key.
+ * @param k_country Country primary key.
+ * @param text_name Updated manufacturer name.
+ * @returns Updated manufacturer record.
+ */
+export async function updateManufacturer(
+  k_manufacturer: number,
+  k_country: number,
+  text_name: string,
+): Promise<ReferenceManufacturer> {
+  const o_res = await fetch(`/api/v1/manufacturers/${k_manufacturer}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ k_country, text_name }),
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to update manufacturer.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceManufacturer };
+  return o_json.data;
+}
+
+/**
  * Deletes a car model by primary key.
  *
  * @param k_car_model CarModel primary key.

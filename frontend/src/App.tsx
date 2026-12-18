@@ -6,6 +6,7 @@ import {
   DealerLocation,
   FleetSettings,
   FuelType,
+  ManufacturerInfo,
   ManufacturerKey,
   NavTab,
   PaintKey,
@@ -62,6 +63,7 @@ export default function App() {
   const [i_refresh_tick, setRefreshTick] = useState<number>(0);
   const [dealers, setDealers] = useState<DealerLocation[]>(DEALER_LOCATIONS);
   const [manufacturers, setManufacturers] = useState<ManufacturerKey[]>([]);
+  const [a_manufacturers_info, setManufacturersInfo] = useState<ManufacturerInfo[]>([]);
   const [o_mfr_id_map, setMfrIdMap] = useState<Record<string, number>>({});
   const [o_dealer_id_map, setDealerIdMap] = useState<Record<string, number>>({});
   const [is_loading, setLoading] = useState<boolean>(true);
@@ -94,6 +96,7 @@ export default function App() {
         setCars(o_data.a_cars);
         setDealers(o_data.a_dealers);
         setManufacturers(o_data.a_manufacturers.map((o_m) => o_m.key));
+        setManufacturersInfo(o_data.a_manufacturers);
         setMfrIdMap(o_data.o_manufacturer_id_by_key);
         setDealerIdMap(o_data.o_dealer_id_by_key);
         setCarsLoading(true);
@@ -482,8 +485,44 @@ export default function App() {
         {activeTab === 'MANUFACTURERS' && (
           <ManufacturersView
             cars={cars}
+            manufacturers={a_manufacturers_info}
+            manufacturerIdMap={o_mfr_id_map}
+            onManufacturerCreated={(o_created) => {
+              setManufacturersInfo((a_prev) =>
+                [...a_prev, o_created.o_next].sort((a, b) => a.name.localeCompare(b.name)),
+              );
+              setManufacturers((a_prev) =>
+                [...a_prev, o_created.o_next.key].sort((a, b) => a.localeCompare(b)),
+              );
+              setMfrIdMap((o_prev) => ({
+                ...o_prev,
+                [o_created.o_next.key]: o_created.k_manufacturer,
+              }));
+              setToast({ message: `Added manufacturer "${o_created.o_next.name}".` });
+            }}
+            onManufacturerUpdated={(o_updated) => {
+              setManufacturersInfo((a_prev) =>
+                a_prev.map((o_m) => (o_m.key === o_updated.s_old_key ? o_updated.o_next : o_m)),
+              );
+              setManufacturers((a_prev) =>
+                a_prev.map((s_k) => (s_k === o_updated.s_old_key ? o_updated.o_next.key : s_k)),
+              );
+              setMfrIdMap((o_prev) => {
+                const o_next = { ...o_prev };
+                const k_id = o_next[o_updated.s_old_key];
+                delete o_next[o_updated.s_old_key];
+                if (k_id) o_next[o_updated.o_next.key] = k_id;
+                return o_next;
+              });
+              setToast({ message: `Updated manufacturer "${o_updated.o_next.name}".` });
+            }}
             onSelectMarque={(marque) => {
-              setFilters({ ...EMPTY_FILTERS, manufacturers: [marque] });
+              const o_next = { ...EMPTY_FILTERS, manufacturers: [marque] };
+              setCarsLoading(true);
+              setFilters(o_next);
+              setAppliedFilters(o_next);
+              setSearchQuery('');
+              setAppliedSearch('');
               setCurrentPage(1);
               setActiveTab('ALL_CARS');
             }}
@@ -495,7 +534,12 @@ export default function App() {
             dealers={dealers}
             cars={cars}
             onSelectDealer={(dealerId) => {
-              setFilters({ ...EMPTY_FILTERS, dealerId });
+              const o_next = { ...EMPTY_FILTERS, dealerId };
+              setCarsLoading(true);
+              setFilters(o_next);
+              setAppliedFilters(o_next);
+              setSearchQuery('');
+              setAppliedSearch('');
               setCurrentPage(1);
               setActiveTab('ALL_CARS');
             }}
