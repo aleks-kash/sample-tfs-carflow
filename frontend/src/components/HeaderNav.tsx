@@ -38,9 +38,6 @@ export function HeaderNav({
             >
               CarFlow
             </h1>
-            <p className="text-[10.5px] sm:text-[11px] font-semibold tracking-[0.15em] text-[#5B5243] uppercase mt-1 whitespace-nowrap">
-              HERITAGE FLEET &amp; DEALER LOG
-            </p>
           </div>
         </button>
 
