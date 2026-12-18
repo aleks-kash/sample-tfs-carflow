@@ -20,7 +20,6 @@ import {
 import {
   DEALER_LOCATIONS,
   DEFAULT_SETTINGS,
-  INITIAL_CARS,
 } from './data/fleetData';
 import { HeaderNav } from './components/HeaderNav';
 import { ActiveFilters, FilterPanel } from './components/FilterPanel';
@@ -29,7 +28,6 @@ import { PaginationFooter } from './components/PaginationFooter';
 import { CarModal } from './components/CarModal';
 import {
   DealerNetworkView,
-  LogbookDashboardView,
   ManufacturersView,
   SettingsView,
 } from './components/SecondaryViews';
@@ -355,30 +353,6 @@ export default function App() {
     });
   };
 
-  const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(cars, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `carflow-fleet-logbook-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    setToast({ message: `Exported ${cars.length} chassis records to JSON.` });
-  };
-
-  const handleResetFleet = () => {
-    setCars(INITIAL_CARS);
-    setSettings(DEFAULT_SETTINGS);
-    setFilters(EMPTY_FILTERS);
-    setSearchQuery('');
-    setCurrentPage(1);
-    setToast({ message: 'Restored default 24-car CarFlow heritage registry.' });
-  };
-
   return (
     <div className="min-h-screen flex flex-col">
       {/* Heritage Masthead & Racing-Striped Navigation */}
@@ -505,23 +479,6 @@ export default function App() {
           </>
         )}
 
-        {activeTab === 'LOGBOOK' && (
-          <LogbookDashboardView
-            cars={cars}
-            dealers={dealers}
-            onJumpToCatalog={(preset) => {
-              setFilters({
-                ...EMPTY_FILTERS,
-                fuels: preset?.fuel ? [preset.fuel] : [],
-                manufacturers: preset?.manufacturer ? [preset.manufacturer] : [],
-              });
-              setCurrentPage(1);
-              setActiveTab('ALL_CARS');
-            }}
-            onInspectCar={openInspectModal}
-          />
-        )}
-
         {activeTab === 'MANUFACTURERS' && (
           <ManufacturersView
             cars={cars}
@@ -545,14 +502,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'SETTINGS' && (
-          <SettingsView
-            settings={settings}
-            onUpdateSettings={setSettings}
-            onExportJson={handleExportJson}
-            onResetFleet={handleResetFleet}
-          />
-        )}
+        {activeTab === 'SETTINGS' && <SettingsView />}
       </main>
 
       {/* Add / Edit / Inspect Chassis Modal */}

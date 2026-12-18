@@ -10,10 +10,9 @@ interface HeaderNavProps {
 }
 
 const NAV_ITEMS: { key: NavTab; label: string }[] = [
-  { key: 'LOGBOOK', label: 'LOGBOOK / DASHBOARD' },
+  { key: 'ALL_CARS', label: 'ALL CARS' },
   { key: 'MANUFACTURERS', label: 'MANUFACTURERS' },
   { key: 'DEALERS', label: 'DEALER NETWORK' },
-  { key: 'ALL_CARS', label: 'ALL CARS' },
   { key: 'SETTINGS', label: 'SETTINGS' },
 ];
 
@@ -30,7 +29,7 @@ export function HeaderNav({
           onClick={() => onTabChange('ALL_CARS')}
           className="flex items-center gap-3 text-left group shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B5836] rounded cursor-pointer"
         >
-          <CarFlowCrest className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 transition-transform duration-200 group-hover:rotate-12" />
+          <CarFlowCrest className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 group-hover:animate-[spin_1.6s_linear_infinite]" />
           <div>
             <h1
               className="text-[25px] sm:text-[28px] leading-none font-extrabold tracking-tight text-[#1D252C]"

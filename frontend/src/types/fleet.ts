@@ -25,7 +25,6 @@ export type SilhouetteVariant =
   | 'utility-van';
 
 export type NavTab =
-  | 'LOGBOOK'
   | 'MANUFACTURERS'
   | 'DEALERS'
   | 'ALL_CARS'
