@@ -1,7 +1,7 @@
 services:
   nginx:
     image: nginx:alpine
-    container_name: ${APP_NAME}_nginx
+    container_name: ${APP_NAME:-carflow}_nginx
     ports:
       - "8080:80"
     volumes:
@@ -16,7 +16,7 @@ services:
     build:
       context: ./docker/php
       dockerfile: Dockerfile
-    container_name: ${APP_NAME}_php
+    container_name: ${APP_NAME:-carflow}_php
     volumes:
       - ./backend:/var/www/backend
     depends_on:
@@ -27,17 +27,17 @@ services:
 
   postgres:
     image: postgres:16-alpine
-    container_name: ${APP_NAME}_postgres
+    container_name: ${APP_NAME:-carflow}_postgres
     environment:
-      POSTGRES_DB: ${DB_DATABASE}
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE:-autonexus_db}
+      POSTGRES_USER: ${DB_USERNAME:-app_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret_password}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_DATABASE}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-app_user} -d ${DB_DATABASE:-autonexus_db}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -46,7 +46,7 @@ services:
 
   frontend:
     image: node:20-alpine
-    container_name: ${APP_NAME}_frontend
+    container_name: ${APP_NAME:-carflow}_frontend
     working_dir: /var/www/frontend
     volumes:
       - ./frontend:/var/www/frontend
