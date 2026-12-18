@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexCountryRequest;
 use App\Http\Requests\StoreCountryRequest;
 use App\Http\Requests\UpdateCountryRequest;
 use App\Http\Resources\CountryResource;
 use App\Models\Country;
 use App\Services\CountryService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -30,12 +30,13 @@ class CountryController extends Controller
     /**
      * Returns a paginated list of countries ordered by name.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param IndexCountryRequest $o_request Validated index request.
      * @return AnonymousResourceCollection
      */
-    public function index(Request $o_request): AnonymousResourceCollection
+    public function index(IndexCountryRequest $o_request): AnonymousResourceCollection
     {
-        $i_per_page = min(100, max(1, (int) $o_request->integer('i_per_page', 50)));
+        $a_params = $o_request->validated();
+        $i_per_page = isset($a_params['i_per_page']) ? (int) $a_params['i_per_page'] : 50;
 
         $o_query = Country::query()
             ->withCount(['cities', 'manufacturers'])

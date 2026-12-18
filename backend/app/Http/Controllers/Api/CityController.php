@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexCityRequest;
 use App\Http\Requests\StoreCityRequest;
 use App\Http\Requests\UpdateCityRequest;
 use App\Http\Resources\CityResource;
 use App\Models\City;
 use App\Services\CityService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -30,21 +30,21 @@ class CityController extends Controller
     /**
      * Returns a paginated list of cities, optionally filtered by `k_country`.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param IndexCityRequest $o_request Validated index request.
      * @return AnonymousResourceCollection
      */
-    public function index(Request $o_request): AnonymousResourceCollection
+    public function index(IndexCityRequest $o_request): AnonymousResourceCollection
     {
-        $i_per_page = min(100, max(1, (int) $o_request->integer('i_per_page', 50)));
-        $k_country = $o_request->query('k_country');
+        $a_params = $o_request->validated();
+        $i_per_page = isset($a_params['i_per_page']) ? (int) $a_params['i_per_page'] : 50;
 
         $o_query = City::query()
             ->with('country')
             ->withCount('dealers')
             ->orderBy('text_name');
 
-        if ($k_country !== null && $k_country !== '') {
-            $o_query->where('k_country', (int) $k_country);
+        if (isset($a_params['k_country'])) {
+            $o_query->where('k_country', (int) $a_params['k_country']);
         }
 
         return CityResource::collection($o_query->paginate($i_per_page));

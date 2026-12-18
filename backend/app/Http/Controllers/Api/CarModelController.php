@@ -3,13 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\IndexCarModelRequest;
 use App\Http\Requests\StoreCarModelRequest;
 use App\Http\Requests\UpdateCarModelRequest;
 use App\Http\Resources\CarModelResource;
 use App\Models\CarModel;
 use App\Services\CarModelService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 
@@ -30,21 +30,21 @@ class CarModelController extends Controller
     /**
      * Returns a paginated list of car models, optionally filtered by `k_manufacturer`.
      *
-     * @param Request $o_request Current HTTP request.
+     * @param IndexCarModelRequest $o_request Validated index request.
      * @return AnonymousResourceCollection
      */
-    public function index(Request $o_request): AnonymousResourceCollection
+    public function index(IndexCarModelRequest $o_request): AnonymousResourceCollection
     {
-        $i_per_page = min(100, max(1, (int) $o_request->integer('i_per_page', 50)));
-        $k_manufacturer = $o_request->query('k_manufacturer');
+        $a_params = $o_request->validated();
+        $i_per_page = isset($a_params['i_per_page']) ? (int) $a_params['i_per_page'] : 50;
 
         $o_query = CarModel::query()
             ->with('manufacturer.country')
             ->withCount('cars')
             ->orderBy('text_name');
 
-        if ($k_manufacturer !== null && $k_manufacturer !== '') {
-            $o_query->where('k_manufacturer', (int) $k_manufacturer);
+        if (isset($a_params['k_manufacturer'])) {
+            $o_query->where('k_manufacturer', (int) $a_params['k_manufacturer']);
         }
 
         return CarModelResource::collection($o_query->paginate($i_per_page));
