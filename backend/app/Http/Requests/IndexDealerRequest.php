@@ -41,7 +41,7 @@ class IndexDealerRequest extends FormRequest
             'a_city_keys' => ['sometimes', 'array'],
             'a_city_keys.*' => ['integer', 'min:1'],
             'i_employees_from' => ['sometimes', 'integer', 'min:0'],
-            'i_employees_to' => ['sometimes', 'integer', 'min:0'],
+            'i_employees_to' => ['sometimes', 'integer', 'min:0', 'gte:i_employees_from'],
             'text_search' => ['sometimes', 'string', 'max:120'],
             's_sort' => ['sometimes', 'string', 'max:40'],
             'i_per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],

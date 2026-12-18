@@ -3,8 +3,7 @@
 namespace App\Services;
 
 use App\Models\Car;
-use App\Models\CarModel;
-use App\Models\Dealer;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -97,17 +96,10 @@ class CarService
             return;
         }
 
-        /** @var CarModel|null $o_car_model */
-        $o_car_model = CarModel::query()->find($k_car_model);
-        /** @var Dealer|null $o_dealer */
-        $o_dealer = Dealer::query()->find($k_dealer);
-
-        if ($o_car_model === null || $o_dealer === null) {
-            return;
-        }
-
-        $is_linked = $o_dealer->manufacturers()
-            ->where('manufacturers.k_manufacturer', $o_car_model->k_manufacturer)
+        $is_linked = DB::table('car_models')
+            ->join('manufacturer_dealer', 'car_models.k_manufacturer', '=', 'manufacturer_dealer.k_manufacturer')
+            ->where('car_models.k_car_model', $k_car_model)
+            ->where('manufacturer_dealer.k_dealer', $k_dealer)
             ->exists();
 
         if (!$is_linked) {
