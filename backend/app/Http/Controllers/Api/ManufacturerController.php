@@ -12,6 +12,7 @@ use App\Services\ManufacturerService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 /**
  * RESTful API controller for managing Manufacturer resources.
@@ -45,7 +46,11 @@ class ManufacturerController extends Controller
             ->orderBy('text_name');
 
         if ($text_search !== '') {
-            $o_query->whereRaw('LOWER(text_name) LIKE ?', ['%'.mb_strtolower($text_search).'%']);
+            if (DB::getDriverName() === 'pgsql') {
+                $o_query->where('text_name', 'ilike', '%'.$text_search.'%');
+            } else {
+                $o_query->whereRaw('LOWER(text_name) LIKE ?', ['%'.mb_strtolower($text_search).'%']);
+            }
         }
 
         return ManufacturerResource::collection($o_query->paginate($i_per_page));

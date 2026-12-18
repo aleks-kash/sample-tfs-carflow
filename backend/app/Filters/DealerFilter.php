@@ -3,6 +3,7 @@
 namespace App\Filters;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Applies multi-parameter filtering and sorting to Dealer Eloquent queries.
@@ -69,9 +70,13 @@ class DealerFilter
         }
 
         if (!empty($a_params['text_search'])) {
-            $text_term = mb_strtolower(trim((string) $a_params['text_search']));
+            $text_term = trim((string) $a_params['text_search']);
             if ($text_term !== '') {
-                $o_query->whereRaw('LOWER(text_name) LIKE ?', ['%'.$text_term.'%']);
+                if (DB::getDriverName() === 'pgsql') {
+                    $o_query->where('text_name', 'ilike', '%'.$text_term.'%');
+                } else {
+                    $o_query->whereRaw('LOWER(text_name) LIKE ?', ['%'.mb_strtolower($text_term).'%']);
+                }
             }
         }
 
