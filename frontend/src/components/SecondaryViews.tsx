@@ -17,6 +17,7 @@ import {
 } from '../types/fleet';
 import { MANUFACTURERS } from '../data/fleetData';
 import { MarqueBadge } from './HeritageIcons';
+import { ReferenceCatalogManager } from './ReferenceCatalogManager';
 
 /* ===================== LOGBOOK / DASHBOARD VIEW ===================== */
 export function LogbookDashboardView({
@@ -480,7 +481,9 @@ export function SettingsView({
   const [confirmReset, setConfirmReset] = useState(false);
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
+    <div className="max-w-4xl mx-auto space-y-5">
+      <ReferenceCatalogManager />
+
       <div className="heritage-card relative rounded-[6px] p-5 sm:p-6">
         <span className="brass-rivet absolute top-2.5 left-2.5" aria-hidden="true" />
         <span className="brass-rivet absolute top-2.5 right-2.5" aria-hidden="true" />
