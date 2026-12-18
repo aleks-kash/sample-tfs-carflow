@@ -32,6 +32,7 @@ import {
   ManufacturersView,
   SettingsView,
 } from './components/SecondaryViews';
+import { parseUrlState, writeUrlState } from './utils/urlState';
 
 const STORAGE_SETTINGS_KEY = 'carflow_fleet_settings_v1';
 
@@ -54,6 +55,7 @@ function loadStoredSettings(): FleetSettings {
 }
 
 export default function App() {
+  const o_initial_url = useMemo(() => parseUrlState(), []);
   const [cars, setCars] = useState<ChassisCar[]>([]);
   const [a_page_cars, setPageCars] = useState<ChassisCar[]>([]);
   const [i_total_pages, setTotalPages] = useState<number>(1);
@@ -68,13 +70,18 @@ export default function App() {
   const [o_dealer_id_map, setDealerIdMap] = useState<Record<string, number>>({});
   const [is_loading, setLoading] = useState<boolean>(true);
   const [text_api_error, setApiError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<FleetSettings>(loadStoredSettings);
-  const [activeTab, setActiveTab] = useState<NavTab>('ALL_CARS');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
-  const [filters, setFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
-  const [appliedFilters, setAppliedFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [settings, setSettings] = useState<FleetSettings>(() => {
+    const o_stored = loadStoredSettings();
+    return o_initial_url.i_per_page
+      ? { ...o_stored, itemsPerPage: o_initial_url.i_per_page }
+      : o_stored;
+  });
+  const [activeTab, setActiveTab] = useState<NavTab>(o_initial_url.s_tab);
+  const [searchQuery, setSearchQuery] = useState(o_initial_url.text_search);
+  const [appliedSearch, setAppliedSearch] = useState(o_initial_url.text_search);
+  const [filters, setFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
+  const [appliedFilters, setAppliedFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
+  const [currentPage, setCurrentPage] = useState(o_initial_url.i_page);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -121,6 +128,35 @@ export default function App() {
       // Ignore storage quota issues
     }
   }, [settings]);
+
+  // Sync URL address bar whenever tab, applied filters, search, page, or per-page changes
+  useEffect(() => {
+    writeUrlState({
+      s_tab: activeTab,
+      o_filters: appliedFilters,
+      text_search: appliedSearch,
+      i_page: currentPage,
+      i_per_page: settings.itemsPerPage || 6,
+    });
+  }, [activeTab, appliedFilters, appliedSearch, currentPage, settings.itemsPerPage]);
+
+  // Support browser Back / Forward navigation
+  useEffect(() => {
+    const handlePopState = () => {
+      const o_parsed = parseUrlState();
+      setActiveTab(o_parsed.s_tab);
+      setFilters(o_parsed.o_filters);
+      setAppliedFilters(o_parsed.o_filters);
+      setSearchQuery(o_parsed.text_search);
+      setAppliedSearch(o_parsed.text_search);
+      setCurrentPage(o_parsed.i_page);
+      if (o_parsed.i_per_page) {
+        setSettings((o_prev) => ({ ...o_prev, itemsPerPage: o_parsed.i_per_page! }));
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Auto-dismiss toast after 5s
   useEffect(() => {
