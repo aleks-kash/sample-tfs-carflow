@@ -31,4 +31,3 @@ class CarModelFactory extends Factory
         ];
     }
 }
-

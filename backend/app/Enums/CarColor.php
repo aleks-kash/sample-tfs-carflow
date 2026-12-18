@@ -46,4 +46,3 @@ enum CarColor: int
      */
     case WHITE = 7;
 }
-

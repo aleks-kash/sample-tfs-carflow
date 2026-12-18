@@ -38,4 +38,3 @@ class CountryResource extends JsonResource
         ];
     }
 }
-

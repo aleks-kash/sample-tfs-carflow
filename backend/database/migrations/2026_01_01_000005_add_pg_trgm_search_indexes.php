@@ -41,4 +41,3 @@ return new class extends Migration
         DB::statement('DROP INDEX IF EXISTS manufacturers_text_name_trgm_idx');
     }
 };
-

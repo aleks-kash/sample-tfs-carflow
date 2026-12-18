@@ -42,4 +42,3 @@ class StoreCityRequest extends FormRequest
         ];
     }
 }
-

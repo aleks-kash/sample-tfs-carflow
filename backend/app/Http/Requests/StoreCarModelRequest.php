@@ -42,4 +42,3 @@ class StoreCarModelRequest extends FormRequest
         ];
     }
 }
-

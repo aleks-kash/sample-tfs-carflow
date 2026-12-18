@@ -34,4 +34,3 @@ class StoreCountryRequest extends FormRequest
         ];
     }
 }
-

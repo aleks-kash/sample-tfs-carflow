@@ -52,4 +52,3 @@ class UpdateCountryRequest extends FormRequest
         ];
     }
 }
-

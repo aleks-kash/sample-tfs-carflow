@@ -34,4 +34,3 @@ class IndexManufacturerRequest extends FormRequest
         ];
     }
 }
-

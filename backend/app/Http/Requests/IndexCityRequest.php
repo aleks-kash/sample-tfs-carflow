@@ -34,4 +34,3 @@ class IndexCityRequest extends FormRequest
         ];
     }
 }
-

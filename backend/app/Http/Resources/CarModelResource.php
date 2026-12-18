@@ -38,4 +38,3 @@ class CarModelResource extends JsonResource
         ];
     }
 }
-

@@ -48,4 +48,3 @@ class UpdateCityRequest extends FormRequest
         ];
     }
 }
-

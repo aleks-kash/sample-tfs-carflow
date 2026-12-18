@@ -38,4 +38,3 @@ class CityResource extends JsonResource
         ];
     }
 }
-

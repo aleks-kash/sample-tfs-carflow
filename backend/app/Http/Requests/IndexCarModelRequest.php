@@ -34,4 +34,3 @@ class IndexCarModelRequest extends FormRequest
         ];
     }
 }
-

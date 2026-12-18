@@ -32,4 +32,3 @@ class IndexCountryRequest extends FormRequest
         ];
     }
 }
-

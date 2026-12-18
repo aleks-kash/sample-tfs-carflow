@@ -27,4 +27,3 @@ class CountryFactory extends Factory
         ];
     }
 }
-

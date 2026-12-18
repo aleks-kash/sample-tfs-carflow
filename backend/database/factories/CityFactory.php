@@ -31,4 +31,3 @@ class CityFactory extends Factory
         ];
     }
 }
-

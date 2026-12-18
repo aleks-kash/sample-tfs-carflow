@@ -48,4 +48,3 @@ class UpdateCarModelRequest extends FormRequest
         ];
     }
 }
-
