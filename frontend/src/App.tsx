@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, RotateCcw, Undo2 } from 'lucide-react';
+import { Loader2, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import {
   BodySize,
   ChassisCar,
@@ -98,6 +98,7 @@ export default function App() {
         setManufacturers(o_data.a_manufacturers.map((o_m) => o_m.key));
         setMfrIdMap(o_data.o_manufacturer_id_by_key);
         setDealerIdMap(o_data.o_dealer_id_by_key);
+        setCarsLoading(true);
         setMetaReady(true);
       })
       .catch((e_err: unknown) => {
@@ -396,11 +397,6 @@ export default function App() {
             {text_api_error}
           </div>
         )}
-        {is_loading && (
-          <div className="mb-4 px-4 py-3 rounded-[4px] bg-[#F3ECDA] border border-[#C9BC9D] text-[14px] font-bold tracking-wider text-[#4C4336] uppercase">
-            LOADING FLEET DATA FROM BACKEND...
-          </div>
-        )}
         {activeTab === 'ALL_CARS' && (
           <>
             <FilterPanel
@@ -422,8 +418,22 @@ export default function App() {
               onClearAll={handleClearAllFilters}
             />
 
-            {/* Chassis Card Grid */}
-            {paginatedCars.length > 0 ? (
+            {/* Chassis Card Grid / Loading Spinner / Empty State */}
+            {is_loading || is_cars_loading ? (
+              <section
+                aria-label="Loading Vehicles"
+                className="mt-5 heritage-card relative rounded-[6px] py-16 px-6 flex flex-col items-center justify-center text-center"
+              >
+                <span className="brass-rivet absolute top-2.5 left-2.5" aria-hidden="true" />
+                <span className="brass-rivet absolute top-2.5 right-2.5" aria-hidden="true" />
+                <span className="brass-rivet absolute bottom-2.5 left-2.5" aria-hidden="true" />
+                <span className="brass-rivet absolute bottom-2.5 right-2.5" aria-hidden="true" />
+                <Loader2 className="w-10 h-10 text-[#1A5634] animate-spin" aria-hidden="true" />
+                <p className="mt-4 text-[13px] font-extrabold tracking-[0.14em] text-[#5B5242] uppercase">
+                  LOADING CHASSIS LOGBOOK...
+                </p>
+              </section>
+            ) : paginatedCars.length > 0 ? (
               <section
                 aria-label="Registered Vehicles"
                 className="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
