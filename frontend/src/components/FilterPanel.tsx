@@ -1,5 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronUp, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Filter,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import {
   BodySize,
   DealerLocation,
@@ -22,6 +32,12 @@ interface FilterPanelProps {
   filters: ActiveFilters;
   dealers: DealerLocation[];
   manufacturers?: ManufacturerKey[];
+  searchQuery: string;
+  onSearchChange: (q: string) => void;
+  onApplyFilters: () => void;
+  onAddCarClick: () => void;
+  isDirty?: boolean;
+  isLoading?: boolean;
   onToggleManufacturer: (marque: ManufacturerKey | 'ALL') => void;
   onDealerChange: (dealerId: string) => void;
   onToggleBodySize: (size: BodySize) => void;
@@ -49,6 +65,12 @@ export function FilterPanel({
   filters,
   dealers,
   manufacturers,
+  searchQuery,
+  onSearchChange,
+  onApplyFilters,
+  onAddCarClick,
+  isDirty = false,
+  isLoading = false,
   onToggleManufacturer,
   onDealerChange,
   onToggleBodySize,
@@ -121,14 +143,14 @@ export function FilterPanel({
       <span className="brass-rivet absolute bottom-2 left-2" aria-hidden="true" />
       <span className="brass-rivet absolute bottom-2 right-2" aria-hidden="true" />
 
-      {/* Pinstripe Section Header with Collapse/Expand Toggle */}
-      <div className={`flex items-center gap-3 px-1 ${isExpanded ? 'mb-2.5' : ''}`}>
+      {/* Pinstripe Section Header with Collapse/Expand Toggle, Search, Apply & Add Car */}
+      <div className={`flex flex-wrap items-center gap-3 px-1 ${isExpanded ? 'mb-3' : ''}`}>
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
           aria-expanded={isExpanded}
           aria-controls="fleet-filters-body"
-          className="btn-brass h-7 px-2.5 rounded-[3px] text-[11.5px] font-extrabold tracking-[0.08em] text-[#241D12] uppercase inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A5634]"
+          className="btn-brass h-8 px-2.5 rounded-[3px] text-[11.5px] font-extrabold tracking-[0.08em] text-[#241D12] uppercase inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A5634]"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
           <span>{isExpanded ? 'HIDE' : 'SHOW'}</span>
@@ -147,7 +169,60 @@ export function FilterPanel({
             </span>
           )}
         </h2>
-        <div className="flex-1 h-2.5 pinstripe-bar" aria-hidden="true" />
+        <div className="hidden lg:block flex-1 h-2.5 pinstripe-bar" aria-hidden="true" />
+
+        {/* Search Input + Apply Filters + Add Car */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onApplyFilters();
+          }}
+          className="flex flex-wrap items-center gap-2 w-full lg:w-auto lg:ml-auto"
+        >
+          <div className="relative flex-1 sm:w-[215px]">
+            <Search className="w-4 h-4 text-[#7D705B] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="SEARCH MODEL..."
+              aria-label="Search model"
+              className="w-full h-8 pl-8 pr-7 bg-[#FBF8F0] border border-[#C7B998] rounded-[4px] text-[13px] font-semibold tracking-wider text-[#1C2126] placeholder:text-[#8E816B] focus:outline-none focus:border-[#1A5634] focus:ring-1 focus:ring-[#1A5634]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Clear search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#7A6E59] hover:text-[#1C2126] cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className={`h-8 px-3.5 rounded-[4px] text-[#FBF7EC] text-[12.5px] font-extrabold tracking-[0.07em] uppercase inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer transition-colors disabled:opacity-55 ${
+              isDirty
+                ? 'bg-[#1A5634] hover:bg-[#144429] ring-2 ring-[#D6632A]/70 shadow-sm'
+                : 'bg-[#1A5634] hover:bg-[#144429] shadow-xs'
+            }`}
+          >
+            <Filter className="w-3.5 h-3.5" />
+            <span>{isLoading ? 'LOADING...' : 'APPLY FILTERS'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onAddCarClick}
+            className="btn-terracotta h-8 px-3.5 rounded-[4px] text-[#FBF7EC] text-[12.5px] font-bold tracking-[0.06em] uppercase flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-[#D6632A]"
+          >
+            <Plus className="w-4 h-4 stroke-[2.8]" />
+            <span>ADD CAR</span>
+          </button>
+        </form>
       </div>
 
       {/* 5-Column Technical Filter Grid */}

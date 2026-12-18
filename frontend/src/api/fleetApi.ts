@@ -83,6 +83,38 @@ interface ApiCar {
  */
 interface ApiPaginatedResponse<T> {
   data: T[];
+  meta?: {
+    current_page: number;
+    last_page: number;
+    per_page: number;
+    total: number;
+  };
+}
+
+/**
+ * Server-side paginated cars result.
+ */
+export interface BackendCarsPage {
+  a_cars: ChassisCar[];
+  i_current_page: number;
+  i_last_page: number;
+  i_total: number;
+}
+
+/**
+ * Query parameters for server-side car filtering and pagination.
+ */
+export interface BackendCarsQuery {
+  a_manufacturers: string[];
+  s_dealer_id: string;
+  a_body_sizes: BodySize[];
+  a_paints: PaintKey[];
+  a_fuels: FuelType[];
+  text_search: string;
+  i_page: number;
+  i_per_page: number;
+  o_manufacturer_id_by_key: Record<string, number>;
+  o_dealer_id_by_key: Record<string, number>;
 }
 
 /**
@@ -291,6 +323,66 @@ export function adaptApiCar(o_car: ApiCar): ChassisCar {
     year: o_car.i_year,
     mileageKm: Math.max(0, (2026 - o_car.i_year) * 1200),
     notes: `Listed price: $${o_car.m_price} · Fuel: ${o_car.sid_fuel} · Size: ${o_car.sid_size}`,
+  };
+}
+
+/**
+ * Fetches a server-side filtered and paginated page of cars from Laravel API.
+ *
+ * @param o_query Filter, search, and pagination parameters.
+ * @returns Adapted page of ChassisCar records with pagination metadata.
+ */
+export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<BackendCarsPage> {
+  const o_params = new URLSearchParams();
+  o_params.set('page', String(o_query.i_page));
+  o_params.set('i_per_page', String(o_query.i_per_page));
+
+  for (const s_mfr of o_query.a_manufacturers) {
+    const k_mfr = o_query.o_manufacturer_id_by_key[s_mfr.toUpperCase()];
+    if (k_mfr) {
+      o_params.append('a_manufacturer_keys[]', String(k_mfr));
+    }
+  }
+
+  if (o_query.s_dealer_id && o_query.s_dealer_id !== 'ALL') {
+    const k_dealer = o_query.o_dealer_id_by_key[o_query.s_dealer_id];
+    if (k_dealer) {
+      o_params.append('a_dealer_keys[]', String(k_dealer));
+    }
+  }
+
+  for (const s_size of o_query.a_body_sizes) {
+    o_params.append('a_size_ids[]', String(mapUiSizeToBackendId(s_size)));
+  }
+
+  for (const s_paint of o_query.a_paints) {
+    o_params.append('a_color_ids[]', String(mapUiPaintToBackendColorId(s_paint)));
+  }
+
+  for (const s_fuel of o_query.a_fuels) {
+    o_params.append('a_fuel_ids[]', String(mapUiFuelToBackendId(s_fuel)));
+  }
+
+  const text_trimmed = o_query.text_search.trim();
+  if (text_trimmed !== '') {
+    o_params.set('text_search', text_trimmed);
+  }
+
+  const o_res = await fetch(`/api/cars?${o_params.toString()}`, {
+    headers: { Accept: 'application/json' },
+  });
+
+  if (!o_res.ok) {
+    throw new Error('Failed to load filtered cars from backend API.');
+  }
+
+  const o_json = (await o_res.json()) as ApiPaginatedResponse<ApiCar>;
+
+  return {
+    a_cars: o_json.data.map(adaptApiCar),
+    i_current_page: o_json.meta?.current_page ?? o_query.i_page,
+    i_last_page: o_json.meta?.last_page ?? 1,
+    i_total: o_json.meta?.total ?? o_json.data.length,
   };
 }
 

@@ -13,6 +13,7 @@ import {
 import {
   createBackendCar,
   deleteBackendCar,
+  fetchBackendCarsPage,
   fetchBackendFleetData,
   updateBackendCar,
 } from './api/fleetApi';
@@ -55,6 +56,12 @@ function loadStoredSettings(): FleetSettings {
 
 export default function App() {
   const [cars, setCars] = useState<ChassisCar[]>([]);
+  const [a_page_cars, setPageCars] = useState<ChassisCar[]>([]);
+  const [i_total_pages, setTotalPages] = useState<number>(1);
+  const [i_total_filtered, setTotalFiltered] = useState<number>(0);
+  const [is_cars_loading, setCarsLoading] = useState<boolean>(false);
+  const [is_meta_ready, setMetaReady] = useState<boolean>(false);
+  const [i_refresh_tick, setRefreshTick] = useState<number>(0);
   const [dealers, setDealers] = useState<DealerLocation[]>(DEALER_LOCATIONS);
   const [manufacturers, setManufacturers] = useState<ManufacturerKey[]>([]);
   const [o_mfr_id_map, setMfrIdMap] = useState<Record<string, number>>({});
@@ -64,7 +71,9 @@ export default function App() {
   const [settings, setSettings] = useState<FleetSettings>(loadStoredSettings);
   const [activeTab, setActiveTab] = useState<NavTab>('ALL_CARS');
   const [searchQuery, setSearchQuery] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [filters, setFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
+  const [appliedFilters, setAppliedFilters] = useState<ActiveFilters>(EMPTY_FILTERS);
   const [currentPage, setCurrentPage] = useState(1);
 
   // Modal state
@@ -89,6 +98,7 @@ export default function App() {
         setManufacturers(o_data.a_manufacturers.map((o_m) => o_m.key));
         setMfrIdMap(o_data.o_manufacturer_id_by_key);
         setDealerIdMap(o_data.o_dealer_id_by_key);
+        setMetaReady(true);
       })
       .catch((e_err: unknown) => {
         if (!is_active) return;
@@ -117,72 +127,73 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Filter + search pipeline
-  const filteredCars = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    return cars.filter((car) => {
-      if (
-        filters.manufacturers.length > 0 &&
-        !filters.manufacturers.includes(car.manufacturer)
-      ) {
-        return false;
-      }
-
-      if (filters.dealerId !== 'ALL' && car.dealerId !== filters.dealerId) {
-        return false;
-      }
-
-      if (
-        filters.bodySizes.length > 0 &&
-        !filters.bodySizes.includes(car.bodySize)
-      ) {
-        return false;
-      }
-
-      if (filters.paints.length > 0 && !filters.paints.includes(car.paintKey)) {
-        return false;
-      }
-
-      if (filters.fuels.length > 0 && !filters.fuels.includes(car.fuel)) {
-        return false;
-      }
-
-      if (q) {
-        const haystack = [
-          car.chassisNumber,
-          `#${car.chassisNumber}`,
-          car.modelName,
-          car.manufacturer,
-          car.origin,
-          car.paintLabel,
-          car.paintKey,
-          car.fuel,
-          car.bodySize,
-          car.dealerName,
-          car.dealerCity,
-          car.chassisId,
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-
-      return true;
-    });
-  }, [cars, filters, searchQuery]);
-
-  // Pagination math
+  // Pagination math (server-side)
   const itemsPerPage = settings.itemsPerPage || 6;
-  const totalPages = Math.max(1, Math.ceil(filteredCars.length / itemsPerPage));
+
+  // Fetch server-side filtered & paginated cars whenever applied filters/search/page/perPage change
+  useEffect(() => {
+    if (!is_meta_ready) return;
+    let is_active = true;
+    fetchBackendCarsPage({
+      a_manufacturers: appliedFilters.manufacturers,
+      s_dealer_id: appliedFilters.dealerId,
+      a_body_sizes: appliedFilters.bodySizes,
+      a_paints: appliedFilters.paints,
+      a_fuels: appliedFilters.fuels,
+      text_search: appliedSearch,
+      i_page: currentPage,
+      i_per_page: itemsPerPage,
+      o_manufacturer_id_by_key: o_mfr_id_map,
+      o_dealer_id_by_key: o_dealer_id_map,
+    })
+      .then((o_page) => {
+        if (!is_active) return;
+        setPageCars(o_page.a_cars);
+        setTotalPages(Math.max(1, o_page.i_last_page));
+        setTotalFiltered(o_page.i_total);
+        setApiError(null);
+      })
+      .catch((e_err: unknown) => {
+        if (!is_active) return;
+        setApiError(e_err instanceof Error ? e_err.message : 'Failed to load filtered cars.');
+      })
+      .finally(() => {
+        if (is_active) setCarsLoading(false);
+      });
+    return () => {
+      is_active = false;
+    };
+  }, [
+    is_meta_ready,
+    appliedFilters,
+    appliedSearch,
+    currentPage,
+    itemsPerPage,
+    o_mfr_id_map,
+    o_dealer_id_map,
+    i_refresh_tick,
+  ]);
+
+  const is_filters_dirty = useMemo(
+    () =>
+      JSON.stringify(filters) !== JSON.stringify(appliedFilters) ||
+      searchQuery.trim() !== appliedSearch.trim(),
+    [filters, appliedFilters, searchQuery, appliedSearch],
+  );
+
+  const handleApplyFilters = () => {
+    setCarsLoading(true);
+    setAppliedFilters(filters);
+    setAppliedSearch(searchQuery);
+    setCurrentPage(1);
+    setRefreshTick((i_prev) => i_prev + 1);
+  };
+
+  const totalPages = i_total_pages;
   const safePage = Math.min(currentPage, totalPages);
+  const paginatedCars = a_page_cars;
 
-  const paginatedCars = useMemo(() => {
-    const start = (safePage - 1) * itemsPerPage;
-    return filteredCars.slice(start, start + itemsPerPage);
-  }, [filteredCars, safePage, itemsPerPage]);
-
-  // Filter Handlers
+  // Filter Handlers (update draft state only; backend request fires on APPLY FILTERS)
   const handleToggleManufacturer = (marque: ManufacturerKey | 'ALL') => {
     setCurrentPage(1);
     if (marque === 'ALL') {
@@ -253,18 +264,18 @@ export default function App() {
   };
 
   const handleClearAllFilters = () => {
+    setCarsLoading(true);
     setCurrentPage(1);
     setSearchQuery('');
+    setAppliedSearch('');
     setFilters(EMPTY_FILTERS);
+    setAppliedFilters(EMPTY_FILTERS);
+    setRefreshTick((i_prev) => i_prev + 1);
   };
 
-  // Search immediately jumps to All Cars if user types while on another tab
+  // Update draft search input (applied when user clicks APPLY FILTERS or presses Enter)
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
-    setCurrentPage(1);
-    if (q.trim() && activeTab !== 'ALL_CARS') {
-      setActiveTab('ALL_CARS');
-    }
   };
 
   // CRUD Handlers
@@ -309,6 +320,7 @@ export default function App() {
         });
       }
       setModalOpen(false);
+      setRefreshTick((i_prev) => i_prev + 1);
     } catch (e_err: unknown) {
       setToast({
         message: e_err instanceof Error ? e_err.message : 'Failed to save car to backend.',
@@ -322,6 +334,7 @@ export default function App() {
         await deleteBackendCar(car.backendId);
       }
       setCars((prev) => prev.filter((c) => c.id !== car.id));
+      setRefreshTick((i_prev) => i_prev + 1);
       setToast({
         message: `Removed Chassis #${car.chassisNumber} (${car.modelName}) from logbook.`,
       });
@@ -371,9 +384,6 @@ export default function App() {
       <HeaderNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        searchQuery={searchQuery}
-        onSearchChange={handleSearchChange}
-        onAddCarClick={openAddModal}
         dealerCount={dealers.length}
         totalChassisStock={cars.length}
         settings={settings}
@@ -397,6 +407,12 @@ export default function App() {
               filters={filters}
               dealers={dealers}
               manufacturers={manufacturers}
+              searchQuery={searchQuery}
+              onSearchChange={handleSearchChange}
+              onApplyFilters={handleApplyFilters}
+              onAddCarClick={openAddModal}
+              isDirty={is_filters_dirty}
+              isLoading={is_cars_loading}
               onToggleManufacturer={handleToggleManufacturer}
               onDealerChange={handleDealerChange}
               onToggleBodySize={handleToggleBodySize}
@@ -463,13 +479,15 @@ export default function App() {
               currentPage={safePage}
               totalPages={totalPages}
               showingCount={paginatedCars.length}
-              totalFilteredCount={filteredCars.length}
+              totalFilteredCount={i_total_filtered}
               itemsPerPage={itemsPerPage}
               onPageChange={(p) => {
+                setCarsLoading(true);
                 setCurrentPage(p);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onItemsPerPageChange={(count) => {
+                setCarsLoading(true);
                 setSettings((prev) => ({ ...prev, itemsPerPage: count }));
                 setCurrentPage(1);
               }}
