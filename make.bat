@@ -13,7 +13,7 @@ goto help
 
 :help
 echo Available commands:
-echo   make.bat init             - Copy .env, start containers, install vendor and node_modules
+echo   make.bat init             - Copy .env, start containers, install dependencies, migrate ^& seed DB
 echo   make.bat up               - Start containers in detached mode
 echo   make.bat down             - Stop and remove containers
 echo   make.bat restart          - Restart containers
@@ -42,11 +42,17 @@ if not exist backend\.env (
     )
 )
 
+echo Running database migrations and seeding sample data...
+docker compose exec -T php php artisan migrate --seed --force
+if errorlevel 1 exit /b 1
+
+docker compose exec -T php sh -c "chown -R www-data:www-data /var/www/backend/storage /var/www/backend/bootstrap/cache && chmod -R 775 /var/www/backend/storage /var/www/backend/bootstrap/cache"
+
 echo Installing React dependencies (node_modules)...
 docker compose exec -T frontend npm install
 if errorlevel 1 exit /b 1
 
-echo Project initialized successfully
+echo Project initialized! Open http://localhost:5173
 goto :eof
 
 :up

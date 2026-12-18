@@ -4,7 +4,7 @@ Full-stack application managing **Countries**, **Cities**, **Manufacturers**, **
 
 ## Quick Start (Docker & Make)
 
-1. Initialize the project (copies `.env`, builds & starts containers, installs Composer and npm dependencies):
+1. Initialize and start everything (copies `.env`, builds & starts containers, installs Composer and npm dependencies, runs migrations & seeds sample data):
    ```sh
    # Linux / macOS
    make init
@@ -12,15 +12,7 @@ Full-stack application managing **Countries**, **Cities**, **Manufacturers**, **
    # Windows (PowerShell / CMD)
    .\make.bat init
    ```
-2. Run database migrations and seed sample data:
-   ```sh
-   docker compose exec php php artisan migrate:fresh --seed
-   ```
-3. Run backend feature tests:
-   ```sh
-   docker compose exec php php artisan test
-   ```
-4. Open the application:
+2. Open the application:
    - Frontend: http://localhost:5173
    - Backend API: http://localhost:8080/api/health
 
