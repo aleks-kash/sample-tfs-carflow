@@ -1,22 +1,35 @@
 import type { NavTab } from '../types/fleet';
 import { CarFlowCrest } from './HeritageIcons';
 
+/**
+ * Props for the HeaderNav component.
+ */
 interface HeaderNavProps {
+  /** Currently active navigation tab. */
   activeTab: NavTab;
-  onTabChange: (tab: NavTab) => void;
+  /** Callback invoked when the user switches tabs. */
+  onTabChange: (s_tab: NavTab) => void;
 }
 
-const NAV_ITEMS: { key: NavTab; label: string }[] = [
-  { key: 'ALL_CARS', label: 'ALL CARS' },
-  { key: 'MANUFACTURERS', label: 'MANUFACTURERS' },
-  { key: 'DEALERS', label: 'DEALER NETWORK' },
-  { key: 'SETTINGS', label: 'SETTINGS' },
+/**
+ * Primary navigation items rendered in the header bar.
+ */
+const A_NAV_ITEMS: { s_key: NavTab; text_label: string }[] = [
+  { s_key: 'ALL_CARS', text_label: 'ALL CARS' },
+  { s_key: 'MANUFACTURERS', text_label: 'MANUFACTURERS' },
+  { s_key: 'DEALERS', text_label: 'DEALER NETWORK' },
+  { s_key: 'SETTINGS', text_label: 'SETTINGS' },
 ];
 
-export function HeaderNav({
-  activeTab,
-  onTabChange,
-}: HeaderNavProps) {
+/**
+ * Renders the CarFlow application header with spinning wheel crest and navigation tabs.
+ *
+ * @param o_props Component props.
+ * @returns Rendered header element.
+ */
+export function HeaderNav(o_props: HeaderNavProps) {
+  const { activeTab: s_active_tab, onTabChange } = o_props;
+
   return (
     <header className="w-full bg-[#F3ECDA] border-b border-[#CFC2A4]">
       <div className="max-w-[1380px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
@@ -42,21 +55,21 @@ export function HeaderNav({
           aria-label="Primary Fleet Navigation"
           className="flex items-center gap-1 overflow-x-auto"
         >
-          {NAV_ITEMS.map((item) => {
-            const isActive = activeTab === item.key;
+          {A_NAV_ITEMS.map((o_item) => {
+            const is_active = s_active_tab === o_item.s_key;
             return (
               <button
-                key={item.key}
+                key={o_item.s_key}
                 type="button"
-                onClick={() => onTabChange(item.key)}
+                onClick={() => onTabChange(o_item.s_key)}
                 className={`relative px-3 py-1.5 text-[13.5px] sm:text-[14px] font-bold tracking-[0.06em] uppercase whitespace-nowrap shrink-0 rounded-[3px] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B5836] ${
-                  isActive
+                  is_active
                     ? 'bg-[#1A5634] text-[#FBF7EC] shadow-sm'
                     : 'text-[#2B2620] hover:bg-[#E4D9BF] hover:text-[#121619]'
                 }`}
               >
-                {item.label}
-                {isActive && (
+                {o_item.text_label}
+                {is_active && (
                   <span
                     className="absolute left-0 right-0 bottom-0 h-[3px] bg-[#D6632A] rounded-b-[3px]"
                     aria-hidden="true"
