@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import { ChassisCar, FuelType } from '../types/fleet';
+import type { ChassisCar, FuelType } from '../types/fleet';
 import { MarqueBadge, VehicleSilhouette } from './HeritageIcons';
 
 interface ChassisCardProps {

@@ -1,4 +1,4 @@
-import { FleetSettings, NavTab } from '../types/fleet';
+import type { FleetSettings, NavTab } from '../types/fleet';
 import { CarFlowCrest } from './HeritageIcons';
 
 interface HeaderNavProps {

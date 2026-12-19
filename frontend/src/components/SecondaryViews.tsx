@@ -16,13 +16,12 @@ import {
   updateDealer,
   updateManufacturer,
 } from '../api/referenceApi';
-import {
+import type {
   ChassisCar,
   DealerLocation,
   ManufacturerInfo,
   ManufacturerKey,
 } from '../types/fleet';
-import { MANUFACTURERS } from '../data/fleetData';
 import { MarqueBadge } from './HeritageIcons';
 import { ReferenceCatalogManager } from './ReferenceCatalogManager';
 
@@ -42,7 +41,7 @@ export function ManufacturersView({
   onManufacturerUpdated?: (o_payload: { s_old_key: string; o_next: ManufacturerInfo }) => void;
   onSelectMarque: (marque: ManufacturerKey) => void;
 }) {
-  const a_list = manufacturers && manufacturers.length > 0 ? manufacturers : MANUFACTURERS;
+  const a_list = manufacturers ?? [];
   const [a_countries, setCountries] = useState<ReferenceCountry[]>([]);
   const [is_adding, setAdding] = useState<boolean>(false);
   const [text_new_name, setNewName] = useState<string>('');

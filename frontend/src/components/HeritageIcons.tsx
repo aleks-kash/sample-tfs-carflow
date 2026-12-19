@@ -1,5 +1,4 @@
-import React from 'react';
-import { BodySize, FuelType, ManufacturerKey, SilhouetteVariant } from '../types/fleet';
+import type { BodySize, FuelType, ManufacturerKey, SilhouetteVariant } from '../types/fleet';
 
 /**
  * Vintage motorsport spoked wire-wheel & gear emblem for CarFlow header

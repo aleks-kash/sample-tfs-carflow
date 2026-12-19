@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Plus, RotateCcw, Undo2 } from 'lucide-react';
-import {
+import type {
   BodySize,
   ChassisCar,
   DealerLocation,
@@ -18,12 +18,9 @@ import {
   fetchBackendFleetData,
   updateBackendCar,
 } from './api/fleetApi';
-import {
-  DEALER_LOCATIONS,
-  DEFAULT_SETTINGS,
-} from './data/fleetData';
+import { DEFAULT_SETTINGS } from './data/fleetData';
 import { HeaderNav } from './components/HeaderNav';
-import { ActiveFilters, FilterPanel } from './components/FilterPanel';
+import { type ActiveFilters, FilterPanel } from './components/FilterPanel';
 import { ChassisCard } from './components/ChassisCard';
 import { PaginationFooter } from './components/PaginationFooter';
 import { CarModal } from './components/CarModal';
@@ -63,7 +60,7 @@ export default function App() {
   const [is_cars_loading, setCarsLoading] = useState<boolean>(false);
   const [is_meta_ready, setMetaReady] = useState<boolean>(false);
   const [i_refresh_tick, setRefreshTick] = useState<number>(0);
-  const [dealers, setDealers] = useState<DealerLocation[]>(DEALER_LOCATIONS);
+  const [dealers, setDealers] = useState<DealerLocation[]>([]);
   const [manufacturers, setManufacturers] = useState<ManufacturerKey[]>([]);
   const [a_manufacturers_info, setManufacturersInfo] = useState<ManufacturerInfo[]>([]);
   const [o_mfr_id_map, setMfrIdMap] = useState<Record<string, number>>({});
@@ -606,6 +603,7 @@ export default function App() {
         mode={modalMode}
         car={selectedCar}
         dealers={dealers}
+        manufacturers={a_manufacturers_info}
         defaultStatus={settings.defaultStatus}
         distanceUnit={settings.distanceUnit}
         onClose={() => setModalOpen(false)}

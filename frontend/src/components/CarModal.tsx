@@ -1,16 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, Save, X } from 'lucide-react';
-import {
+import type {
   BodySize,
   ChassisCar,
   DealerLocation,
   FuelType,
   InspectionStatus,
+  ManufacturerInfo,
   ManufacturerKey,
   PaintKey,
   SilhouetteVariant,
 } from '../types/fleet';
-import { MANUFACTURERS, PAINT_OPTIONS } from '../data/fleetData';
+import { PAINT_OPTIONS } from '../data/fleetData';
 import { MarqueBadge, VehicleSilhouette } from './HeritageIcons';
 
 interface CarModalProps {
@@ -18,6 +19,7 @@ interface CarModalProps {
   mode: 'add' | 'edit' | 'inspect';
   car: ChassisCar | null;
   dealers: DealerLocation[];
+  manufacturers?: ManufacturerInfo[];
   defaultStatus: InspectionStatus;
   distanceUnit: 'KM' | 'MI';
   onClose: () => void;
@@ -53,6 +55,7 @@ export function CarModal({
   mode,
   car,
   dealers,
+  manufacturers = [],
   defaultStatus,
   distanceUnit,
   onClose,
@@ -136,7 +139,7 @@ export function CarModal({
   const selectedPaint =
     PAINT_OPTIONS.find((p) => p.key === paintKey) ?? PAINT_OPTIONS[0];
   const selectedMarque =
-    MANUFACTURERS.find((m) => m.key === manufacturer) ?? MANUFACTURERS[0];
+    manufacturers.find((m) => m.key === manufacturer) ?? manufacturers[0];
   const selectedDealer =
     dealers.find((d) => d.id === dealerId) ?? dealers[0];
   const previewSilhouette = silhouetteForBodySize(bodySize, manufacturer);
@@ -372,7 +375,7 @@ export function CarModal({
                   onChange={(e) => setManufacturer(e.target.value as ManufacturerKey)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {MANUFACTURERS.map((m) => (
+                  {manufacturers.map((m) => (
                     <option key={m.key} value={m.key}>
                       {m.key} ({m.origin})
                     </option>
