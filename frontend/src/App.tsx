@@ -3,10 +3,8 @@ import { Loader2, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import type {
   BodySize,
   ChassisCar,
-  DealerLocation,
   FleetSettings,
   FuelType,
-  ManufacturerInfo,
   ManufacturerKey,
   NavTab,
   PaintKey,
@@ -14,8 +12,6 @@ import type {
 import {
   createBackendCar,
   deleteBackendCar,
-  fetchBackendCarsPage,
-  fetchBackendFleetData,
   updateBackendCar,
 } from './api/fleetApi';
 import { DEFAULT_SETTINGS } from './data/fleetData';
@@ -24,11 +20,10 @@ import { type ActiveFilters, FilterPanel } from './components/FilterPanel';
 import { ChassisCard } from './components/ChassisCard';
 import { PaginationFooter } from './components/PaginationFooter';
 import { CarModal } from './components/CarModal';
-import {
-  DealerNetworkView,
-  ManufacturersView,
-  SettingsView,
-} from './components/SecondaryViews';
+import { useFleetData } from './hooks/useFleetData';
+import { DealerNetworkView } from './views/DealerNetworkView';
+import { ManufacturersView } from './views/ManufacturersView';
+import { SettingsView } from './views/SettingsView';
 import { parseUrlState, writeUrlState } from './utils/urlState';
 
 const STORAGE_SETTINGS_KEY = 'carflow_fleet_settings_v1';
@@ -53,20 +48,6 @@ function loadStoredSettings(): FleetSettings {
 
 export default function App() {
   const o_initial_url = useMemo(() => parseUrlState(), []);
-  const [cars, setCars] = useState<ChassisCar[]>([]);
-  const [a_page_cars, setPageCars] = useState<ChassisCar[]>([]);
-  const [i_total_pages, setTotalPages] = useState<number>(1);
-  const [i_total_filtered, setTotalFiltered] = useState<number>(0);
-  const [is_cars_loading, setCarsLoading] = useState<boolean>(false);
-  const [is_meta_ready, setMetaReady] = useState<boolean>(false);
-  const [i_refresh_tick, setRefreshTick] = useState<number>(0);
-  const [dealers, setDealers] = useState<DealerLocation[]>([]);
-  const [manufacturers, setManufacturers] = useState<ManufacturerKey[]>([]);
-  const [a_manufacturers_info, setManufacturersInfo] = useState<ManufacturerInfo[]>([]);
-  const [o_mfr_id_map, setMfrIdMap] = useState<Record<string, number>>({});
-  const [o_dealer_id_map, setDealerIdMap] = useState<Record<string, number>>({});
-  const [is_loading, setLoading] = useState<boolean>(true);
-  const [text_api_error, setApiError] = useState<string | null>(null);
   const [settings, setSettings] = useState<FleetSettings>(() => {
     const o_stored = loadStoredSettings();
     return o_initial_url.i_per_page
@@ -80,6 +61,36 @@ export default function App() {
   const [appliedFilters, setAppliedFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
   const [currentPage, setCurrentPage] = useState(o_initial_url.i_page);
 
+  const itemsPerPage = settings.itemsPerPage || 6;
+
+  const {
+    a_cars: cars,
+    setCars,
+    a_page_cars,
+    i_total_pages,
+    i_total_filtered,
+    is_loading,
+    is_cars_loading,
+    setCarsLoading,
+    text_api_error,
+    a_dealers: dealers,
+    setDealers,
+    a_manufacturers: manufacturers,
+    setManufacturers,
+    a_manufacturers_info,
+    setManufacturersInfo,
+    o_mfr_id_map,
+    setMfrIdMap,
+    o_dealer_id_map,
+    setDealerIdMap,
+    triggerRefresh,
+  } = useFleetData({
+    o_applied_filters: appliedFilters,
+    text_applied_search: appliedSearch,
+    i_current_page: currentPage,
+    i_items_per_page: itemsPerPage,
+  });
+
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [modalMode, setModalMode] = useState<'add' | 'edit' | 'inspect'>('add');
@@ -90,33 +101,6 @@ export default function App() {
     message: string;
     removedCar?: ChassisCar;
   } | null>(null);
-
-  // Load real fleet data from Laravel backend API
-  useEffect(() => {
-    let is_active = true;
-    fetchBackendFleetData()
-      .then((o_data) => {
-        if (!is_active) return;
-        setCars(o_data.a_cars);
-        setDealers(o_data.a_dealers);
-        setManufacturers(o_data.a_manufacturers.map((o_m) => o_m.key));
-        setManufacturersInfo(o_data.a_manufacturers);
-        setMfrIdMap(o_data.o_manufacturer_id_by_key);
-        setDealerIdMap(o_data.o_dealer_id_by_key);
-        setCarsLoading(true);
-        setMetaReady(true);
-      })
-      .catch((e_err: unknown) => {
-        if (!is_active) return;
-        setApiError(e_err instanceof Error ? e_err.message : 'Failed to load backend data.');
-      })
-      .finally(() => {
-        if (is_active) setLoading(false);
-      });
-    return () => {
-      is_active = false;
-    };
-  }, []);
 
   useEffect(() => {
     try {
@@ -162,53 +146,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Pagination math (server-side)
-  const itemsPerPage = settings.itemsPerPage || 6;
-
-  // Fetch server-side filtered & paginated cars whenever applied filters/search/page/perPage change
-  useEffect(() => {
-    if (!is_meta_ready) return;
-    let is_active = true;
-    fetchBackendCarsPage({
-      a_manufacturers: appliedFilters.manufacturers,
-      s_dealer_id: appliedFilters.dealerId,
-      a_body_sizes: appliedFilters.bodySizes,
-      a_paints: appliedFilters.paints,
-      a_fuels: appliedFilters.fuels,
-      text_search: appliedSearch,
-      i_page: currentPage,
-      i_per_page: itemsPerPage,
-      o_manufacturer_id_by_key: o_mfr_id_map,
-      o_dealer_id_by_key: o_dealer_id_map,
-    })
-      .then((o_page) => {
-        if (!is_active) return;
-        setPageCars(o_page.a_cars);
-        setTotalPages(Math.max(1, o_page.i_last_page));
-        setTotalFiltered(o_page.i_total);
-        setApiError(null);
-      })
-      .catch((e_err: unknown) => {
-        if (!is_active) return;
-        setApiError(e_err instanceof Error ? e_err.message : 'Failed to load filtered cars.');
-      })
-      .finally(() => {
-        if (is_active) setCarsLoading(false);
-      });
-    return () => {
-      is_active = false;
-    };
-  }, [
-    is_meta_ready,
-    appliedFilters,
-    appliedSearch,
-    currentPage,
-    itemsPerPage,
-    o_mfr_id_map,
-    o_dealer_id_map,
-    i_refresh_tick,
-  ]);
-
   const is_filters_dirty = useMemo(
     () =>
       JSON.stringify(filters) !== JSON.stringify(appliedFilters) ||
@@ -217,11 +154,10 @@ export default function App() {
   );
 
   const handleApplyFilters = () => {
-    setCarsLoading(true);
     setAppliedFilters(filters);
     setAppliedSearch(searchQuery);
     setCurrentPage(1);
-    setRefreshTick((i_prev) => i_prev + 1);
+    triggerRefresh();
   };
 
   const totalPages = i_total_pages;
@@ -305,7 +241,7 @@ export default function App() {
     setAppliedSearch('');
     setFilters(EMPTY_FILTERS);
     setAppliedFilters(EMPTY_FILTERS);
-    setRefreshTick((i_prev) => i_prev + 1);
+    triggerRefresh();
   };
 
   // Update draft search input (applied when user clicks APPLY FILTERS or presses Enter)
@@ -355,7 +291,7 @@ export default function App() {
         });
       }
       setModalOpen(false);
-      setRefreshTick((i_prev) => i_prev + 1);
+      triggerRefresh();
     } catch (e_err: unknown) {
       setToast({
         message: e_err instanceof Error ? e_err.message : 'Failed to save car to backend.',
@@ -369,7 +305,7 @@ export default function App() {
         await deleteBackendCar(car.backendId);
       }
       setCars((prev) => prev.filter((c) => c.id !== car.id));
-      setRefreshTick((i_prev) => i_prev + 1);
+      triggerRefresh();
       setToast({
         message: `Removed Chassis #${car.chassisNumber} (${car.modelName}) from logbook.`,
       });
@@ -395,9 +331,6 @@ export default function App() {
       <HeaderNav
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        dealerCount={dealers.length}
-        totalChassisStock={cars.length}
-        settings={settings}
       />
 
       {/* Main Content Workspace */}

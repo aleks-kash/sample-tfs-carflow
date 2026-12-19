@@ -1,12 +1,9 @@
-import type { FleetSettings, NavTab } from '../types/fleet';
+import type { NavTab } from '../types/fleet';
 import { CarFlowCrest } from './HeritageIcons';
 
 interface HeaderNavProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
-  dealerCount: number;
-  totalChassisStock: number;
-  settings: FleetSettings;
 }
 
 const NAV_ITEMS: { key: NavTab; label: string }[] = [
