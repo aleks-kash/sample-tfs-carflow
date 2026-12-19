@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Pencil, Plus, X } from 'lucide-react';
-import { createManufacturer, fetchAllReferences, type ReferenceCountry, updateManufacturer } from '../api/referenceApi';
+import { createManufacturer, fetchCountries, type ReferenceCountry, updateManufacturer } from '../api/referenceApi';
 import type { ChassisCar, ManufacturerInfo, ManufacturerKey } from '../types/fleet';
 import { MarqueBadge } from '../components/HeritageIcons';
 
@@ -33,11 +33,11 @@ export function ManufacturersView({
 
   useEffect(() => {
     let is_active = true;
-    fetchAllReferences()
-      .then((o_data) => {
+    fetchCountries()
+      .then((a_data) => {
         if (!is_active) return;
-        setCountries(o_data.a_countries);
-        if (o_data.a_countries[0]) setNewCountry(o_data.a_countries[0].k_country);
+        setCountries(a_data);
+        if (a_data[0]) setNewCountry(a_data[0].k_country);
       })
       .catch(() => {
         // Ignore if countries fail to preload

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, MapPin, Pencil, Plus, X } from 'lucide-react';
-import { createDealer, fetchAllReferences, type ReferenceCity, updateDealer } from '../api/referenceApi';
+import { createDealer, fetchCities, type ReferenceCity, updateDealer } from '../api/referenceApi';
 import type { ChassisCar, DealerLocation } from '../types/fleet';
 
 function mapCodeToRegion(s_code: string): DealerLocation['region'] {
@@ -41,11 +41,11 @@ export function DealerNetworkView({
 
   useEffect(() => {
     let is_active = true;
-    fetchAllReferences()
-      .then((o_data) => {
+    fetchCities()
+      .then((a_data) => {
         if (!is_active) return;
-        setCities(o_data.a_cities);
-        if (o_data.a_cities[0]) setNewCity(o_data.a_cities[0].k_city);
+        setCities(a_data);
+        if (a_data[0]) setNewCity(a_data[0].k_city);
       })
       .catch(() => {
         // Ignore if cities fail to preload

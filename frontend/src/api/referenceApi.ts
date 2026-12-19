@@ -70,6 +70,38 @@ async function extractApiError(o_res: Response, text_fallback: string): Promise<
 }
 
 /**
+ * Loads only the list of countries from Laravel API v1.
+ *
+ * @returns Array of country reference records.
+ */
+export async function fetchCountries(): Promise<ReferenceCountry[]> {
+  const o_res = await fetch('/api/v1/countries?i_per_page=100', {
+    headers: { Accept: 'application/json' },
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to load countries.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceCountry[] };
+  return o_json.data;
+}
+
+/**
+ * Loads only the list of cities (with nested countries) from Laravel API v1.
+ *
+ * @returns Array of city reference records.
+ */
+export async function fetchCities(): Promise<ReferenceCity[]> {
+  const o_res = await fetch('/api/v1/cities?i_per_page=100', {
+    headers: { Accept: 'application/json' },
+  });
+  if (!o_res.ok) {
+    throw new Error(await extractApiError(o_res, 'Failed to load cities.'));
+  }
+  const o_json = (await o_res.json()) as { data: ReferenceCity[] };
+  return o_json.data;
+}
+
+/**
  * Loads all countries, cities, manufacturers, and car models from Laravel API v1.
  *
  * @returns Combined reference lists.

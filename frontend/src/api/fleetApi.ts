@@ -159,7 +159,46 @@ function mapBackendColor(text_color: string): {
 }
 
 /**
- * Maps a heritage PaintKey back to a backend CarColor numeric ID.
+ * Dynamic enum ID maps populated from `/api/v1/meta/filters`.
+ */
+const o_size_id_by_sid: Record<string, number> = {
+  SMALL: 1,
+  COMPACT: 2,
+  MIDSIZE: 3,
+  FULLSIZE: 4,
+  SUV: 5,
+  TRUCK: 6,
+};
+
+const o_color_id_by_sid: Record<string, number> = {
+  BLACK: 1,
+  BLUE: 2,
+  GRAY: 3,
+  GREEN: 4,
+  RED: 5,
+  SILVER: 6,
+  WHITE: 7,
+};
+
+const o_fuel_id_by_sid: Record<string, number> = {
+  PETROL: 1,
+  DIESEL: 2,
+  ELECTRIC: 3,
+  HYBRID: 4,
+  LPG: 5,
+};
+
+/**
+ * Metadata envelope returned by `/api/v1/meta/filters`.
+ */
+interface ApiFilterMetaResponse {
+  a_sizes?: Array<{ id_size: number; sid_size: string }>;
+  a_colors?: Array<{ id_color: number; sid_color: string }>;
+  a_fuels?: Array<{ id_fuel: number; sid_fuel: string }>;
+}
+
+/**
+ * Maps a heritage PaintKey back to a backend CarColor numeric ID using meta/filters.
  *
  * @param s_paint_key UI paint key.
  * @returns Backend CarColor numeric ID.
@@ -167,19 +206,19 @@ function mapBackendColor(text_color: string): {
 function mapUiPaintToBackendColorId(s_paint_key: PaintKey): number {
   switch (s_paint_key) {
     case 'Onyx Black':
-      return 1;
+      return o_color_id_by_sid.BLACK ?? 1;
     case 'Gulf Blue':
-      return 2;
+      return o_color_id_by_sid.BLUE ?? 2;
     case 'Slate Gray':
-      return 3;
+      return o_color_id_by_sid.GRAY ?? 3;
     case 'Irish Green':
-      return 4;
+      return o_color_id_by_sid.GREEN ?? 4;
     case 'Guards Red':
-      return 5;
+      return o_color_id_by_sid.RED ?? 5;
     case 'Grand Prix White':
-      return 7;
+      return o_color_id_by_sid.WHITE ?? 7;
     default:
-      return 6;
+      return o_color_id_by_sid.SILVER ?? 6;
   }
 }
 
@@ -210,7 +249,7 @@ function mapBackendSize(s_size: string): {
 }
 
 /**
- * Maps a UI BodySize to a backend CarSize numeric ID.
+ * Maps a UI BodySize to a backend CarSize numeric ID using meta/filters.
  *
  * @param s_body_size UI body size.
  * @returns Backend CarSize numeric ID.
@@ -218,21 +257,21 @@ function mapBackendSize(s_size: string): {
 function mapUiSizeToBackendId(s_body_size: BodySize): number {
   switch (s_body_size) {
     case 'SUV':
-      return 5;
+      return o_size_id_by_sid.SUV ?? 5;
     case 'TRUCK':
-      return 6;
+      return o_size_id_by_sid.TRUCK ?? 6;
     case 'SEDAN':
-      return 3;
+      return o_size_id_by_sid.MIDSIZE ?? 3;
     case 'VAN':
-      return 4;
+      return o_size_id_by_sid.FULLSIZE ?? 4;
     case 'COMPACT':
     default:
-      return 2;
+      return o_size_id_by_sid.COMPACT ?? 2;
   }
 }
 
 /**
- * Maps a UI FuelType to a backend CarFuel numeric ID.
+ * Maps a UI FuelType to a backend CarFuel numeric ID using meta/filters.
  *
  * @param s_fuel UI fuel type.
  * @returns Backend CarFuel numeric ID.
@@ -240,14 +279,14 @@ function mapUiSizeToBackendId(s_body_size: BodySize): number {
 function mapUiFuelToBackendId(s_fuel: FuelType): number {
   switch (s_fuel) {
     case 'DIESEL':
-      return 2;
+      return o_fuel_id_by_sid.DIESEL ?? 2;
     case 'ELECTRIC':
-      return 3;
+      return o_fuel_id_by_sid.ELECTRIC ?? 3;
     case 'HYBRID':
-      return 4;
+      return o_fuel_id_by_sid.HYBRID ?? 4;
     case 'PETROL':
     default:
-      return 1;
+      return o_fuel_id_by_sid.PETROL ?? 1;
   }
 }
 
@@ -332,7 +371,10 @@ export function adaptApiCar(o_car: ApiCar): ChassisCar {
  * @param o_query Filter, search, and pagination parameters.
  * @returns Adapted page of ChassisCar records with pagination metadata.
  */
-export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<BackendCarsPage> {
+export async function fetchBackendCarsPage(
+  o_query: BackendCarsQuery,
+  o_signal?: AbortSignal,
+): Promise<BackendCarsPage> {
   const o_params = new URLSearchParams();
   o_params.set('page', String(o_query.i_page));
   o_params.set('i_per_page', String(o_query.i_per_page));
@@ -370,6 +412,7 @@ export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<B
 
   const o_res = await fetch(`/api/v1/cars?${o_params.toString()}`, {
     headers: { Accept: 'application/json' },
+    signal: o_signal,
   });
 
   if (!o_res.ok) {
@@ -392,14 +435,28 @@ export async function fetchBackendCarsPage(o_query: BackendCarsQuery): Promise<B
  * @returns Combined adapted fleet dataset.
  */
 export async function fetchBackendFleetData(): Promise<BackendFleetData> {
-  const [o_cars_res, o_dealers_res, o_mfrs_res] = await Promise.all([
+  const [o_cars_res, o_dealers_res, o_mfrs_res, o_meta_res] = await Promise.all([
     fetch('/api/v1/cars?i_per_page=100'),
     fetch('/api/v1/dealers?i_per_page=100'),
     fetch('/api/v1/manufacturers?i_per_page=100'),
+    fetch('/api/v1/meta/filters'),
   ]);
 
   if (!o_cars_res.ok || !o_dealers_res.ok || !o_mfrs_res.ok) {
     throw new Error('Failed to load fleet data from backend API.');
+  }
+
+  if (o_meta_res.ok) {
+    const o_meta = (await o_meta_res.json()) as ApiFilterMetaResponse;
+    for (const o_item of o_meta.a_sizes ?? []) {
+      o_size_id_by_sid[o_item.sid_size.toUpperCase()] = o_item.id_size;
+    }
+    for (const o_item of o_meta.a_colors ?? []) {
+      o_color_id_by_sid[o_item.sid_color.toUpperCase()] = o_item.id_color;
+    }
+    for (const o_item of o_meta.a_fuels ?? []) {
+      o_fuel_id_by_sid[o_item.sid_fuel.toUpperCase()] = o_item.id_fuel;
+    }
   }
 
   const o_cars_json = (await o_cars_res.json()) as ApiPaginatedResponse<ApiCar>;

@@ -66,35 +66,37 @@ export function useFleetData(o_params: UseFleetDataParams) {
 
   useEffect(() => {
     if (!is_meta_ready) return;
-    let is_active = true;
-    fetchBackendCarsPage({
-      a_manufacturers: o_applied_filters.manufacturers,
-      s_dealer_id: o_applied_filters.dealerId,
-      a_body_sizes: o_applied_filters.bodySizes,
-      a_paints: o_applied_filters.paints,
-      a_fuels: o_applied_filters.fuels,
-      text_search: text_applied_search,
-      i_page: i_current_page,
-      i_per_page: i_items_per_page,
-      o_manufacturer_id_by_key: o_mfr_id_map,
-      o_dealer_id_by_key: o_dealer_id_map,
-    })
+    const o_controller = new AbortController();
+    fetchBackendCarsPage(
+      {
+        a_manufacturers: o_applied_filters.manufacturers,
+        s_dealer_id: o_applied_filters.dealerId,
+        a_body_sizes: o_applied_filters.bodySizes,
+        a_paints: o_applied_filters.paints,
+        a_fuels: o_applied_filters.fuels,
+        text_search: text_applied_search,
+        i_page: i_current_page,
+        i_per_page: i_items_per_page,
+        o_manufacturer_id_by_key: o_mfr_id_map,
+        o_dealer_id_by_key: o_dealer_id_map,
+      },
+      o_controller.signal,
+    )
       .then((o_page) => {
-        if (!is_active) return;
         setPageCars(o_page.a_cars);
         setTotalPages(Math.max(1, o_page.i_last_page));
         setTotalFiltered(o_page.i_total);
         setApiError(null);
       })
       .catch((e_err: unknown) => {
-        if (!is_active) return;
+        if (e_err instanceof DOMException && e_err.name === 'AbortError') return;
         setApiError(e_err instanceof Error ? e_err.message : 'Failed to load filtered cars.');
       })
       .finally(() => {
-        if (is_active) setCarsLoading(false);
+        if (!o_controller.signal.aborted) setCarsLoading(false);
       });
     return () => {
-      is_active = false;
+      o_controller.abort();
     };
   }, [
     is_meta_ready,
