@@ -6,6 +6,7 @@ services:
       - "8080:80"
     volumes:
       - ./backend:/var/www/backend
+      - backend_vendor:/var/www/backend/vendor
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
     depends_on:
       - php
@@ -19,6 +20,7 @@ services:
     container_name: ${APP_NAME:-carflow}_php
     volumes:
       - ./backend:/var/www/backend
+      - backend_vendor:/var/www/backend/vendor
     depends_on:
       postgres:
         condition: service_healthy
@@ -60,6 +62,7 @@ services:
 
 volumes:
   pgdata:
+  backend_vendor:
 
 networks:
   app_network:
