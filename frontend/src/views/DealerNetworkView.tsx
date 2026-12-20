@@ -1,14 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Check, MapPin, Pencil, Plus, X } from 'lucide-react';
+import { mapCodeToRegion } from '../api/mappers/carMapper';
 import { createDealer, fetchCities, type ReferenceCity, updateDealer } from '../api/referenceApi';
 import type { ChassisCar, DealerLocation } from '../types/fleet';
-
-function mapCodeToRegion(s_code: string): DealerLocation['region'] {
-  const s_upper = s_code.toUpperCase();
-  if (s_upper === 'US' || s_upper === 'CA') return 'North America';
-  if (s_upper === 'JP' || s_upper === 'KR') return 'Asia-Pacific';
-  return 'Europe';
-}
 
 /* ===================== DEALER NETWORK VIEW ===================== */
 export function DealerNetworkView({

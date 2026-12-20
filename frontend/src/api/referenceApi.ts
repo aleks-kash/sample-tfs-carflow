@@ -1,3 +1,5 @@
+import { apiDelete, apiGetJson, apiSendJson } from './httpClient';
+
 /**
  * Country reference record from `/api/v1/countries`.
  */
@@ -42,31 +44,15 @@ export interface ReferenceCarModel {
 }
 
 /**
- * Extracts a human-readable error message from a failed Laravel JSON response.
- *
- * @param o_res Failed HTTP response.
- * @param text_fallback Default error message.
- * @returns Extracted error string.
+ * Dealer record returned by `/api/v1/dealers`.
  */
-async function extractApiError(o_res: Response, text_fallback: string): Promise<string> {
-  try {
-    const o_body = (await o_res.json()) as {
-      message?: string;
-      errors?: Record<string, string[]>;
-    };
-    if (o_body.errors) {
-      const a_first = Object.values(o_body.errors)[0];
-      if (a_first && a_first[0]) {
-        return a_first[0];
-      }
-    }
-    if (o_body.message) {
-      return o_body.message;
-    }
-  } catch {
-    // Fallback when body is not JSON
-  }
-  return text_fallback;
+export interface ReferenceDealer {
+  k_dealer: number;
+  k_city: number;
+  text_name: string;
+  i_employees: number;
+  i_cars_count?: number;
+  o_city?: ReferenceCity;
 }
 
 /**
@@ -75,13 +61,10 @@ async function extractApiError(o_res: Response, text_fallback: string): Promise<
  * @returns Array of country reference records.
  */
 export async function fetchCountries(): Promise<ReferenceCountry[]> {
-  const o_res = await fetch('/api/v1/countries?i_per_page=100', {
-    headers: { Accept: 'application/json' },
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to load countries.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCountry[] };
+  const o_json = await apiGetJson<{ data: ReferenceCountry[] }>(
+    '/api/v1/countries?i_per_page=100',
+    'Failed to load countries.',
+  );
   return o_json.data;
 }
 
@@ -91,13 +74,10 @@ export async function fetchCountries(): Promise<ReferenceCountry[]> {
  * @returns Array of city reference records.
  */
 export async function fetchCities(): Promise<ReferenceCity[]> {
-  const o_res = await fetch('/api/v1/cities?i_per_page=100', {
-    headers: { Accept: 'application/json' },
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to load cities.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCity[] };
+  const o_json = await apiGetJson<{ data: ReferenceCity[] }>(
+    '/api/v1/cities?i_per_page=100',
+    'Failed to load cities.',
+  );
   return o_json.data;
 }
 
@@ -112,21 +92,24 @@ export async function fetchAllReferences(): Promise<{
   a_manufacturers: ReferenceManufacturer[];
   a_car_models: ReferenceCarModel[];
 }> {
-  const [o_c_res, o_ci_res, o_m_res, o_cm_res] = await Promise.all([
-    fetch('/api/v1/countries?i_per_page=100', { headers: { Accept: 'application/json' } }),
-    fetch('/api/v1/cities?i_per_page=100', { headers: { Accept: 'application/json' } }),
-    fetch('/api/v1/manufacturers?i_per_page=100', { headers: { Accept: 'application/json' } }),
-    fetch('/api/v1/car-models?i_per_page=100', { headers: { Accept: 'application/json' } }),
+  const [o_c_json, o_ci_json, o_m_json, o_cm_json] = await Promise.all([
+    apiGetJson<{ data: ReferenceCountry[] }>(
+      '/api/v1/countries?i_per_page=100',
+      'Failed to load countries.',
+    ),
+    apiGetJson<{ data: ReferenceCity[] }>(
+      '/api/v1/cities?i_per_page=100',
+      'Failed to load cities.',
+    ),
+    apiGetJson<{ data: ReferenceManufacturer[] }>(
+      '/api/v1/manufacturers?i_per_page=100',
+      'Failed to load manufacturers.',
+    ),
+    apiGetJson<{ data: ReferenceCarModel[] }>(
+      '/api/v1/car-models?i_per_page=100',
+      'Failed to load car models.',
+    ),
   ]);
-
-  if (!o_c_res.ok || !o_ci_res.ok || !o_m_res.ok || !o_cm_res.ok) {
-    throw new Error('Failed to load reference catalogs from backend.');
-  }
-
-  const o_c_json = (await o_c_res.json()) as { data: ReferenceCountry[] };
-  const o_ci_json = (await o_ci_res.json()) as { data: ReferenceCity[] };
-  const o_m_json = (await o_m_res.json()) as { data: ReferenceManufacturer[] };
-  const o_cm_json = (await o_cm_res.json()) as { data: ReferenceCarModel[] };
 
   return {
     a_countries: o_c_json.data,
@@ -144,15 +127,12 @@ export async function fetchAllReferences(): Promise<{
  * @returns Created country record.
  */
 export async function createCountry(text_name: string, s_code: string): Promise<ReferenceCountry> {
-  const o_res = await fetch('/api/v1/countries', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ text_name, s_code }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to create country.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCountry };
+  const o_json = await apiSendJson<{ data: ReferenceCountry }>(
+    '/api/v1/countries',
+    'POST',
+    { text_name, s_code },
+    'Failed to create country.',
+  );
   return o_json.data;
 }
 
@@ -169,15 +149,12 @@ export async function updateCountry(
   text_name: string,
   s_code: string,
 ): Promise<ReferenceCountry> {
-  const o_res = await fetch(`/api/v1/countries/${k_country}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ text_name, s_code }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to update country.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCountry };
+  const o_json = await apiSendJson<{ data: ReferenceCountry }>(
+    `/api/v1/countries/${k_country}`,
+    'PUT',
+    { text_name, s_code },
+    'Failed to update country.',
+  );
   return o_json.data;
 }
 
@@ -187,13 +164,7 @@ export async function updateCountry(
  * @param k_country Country primary key.
  */
 export async function deleteCountry(k_country: number): Promise<void> {
-  const o_res = await fetch(`/api/v1/countries/${k_country}`, {
-    method: 'DELETE',
-    headers: { Accept: 'application/json' },
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to delete country.'));
-  }
+  await apiDelete(`/api/v1/countries/${k_country}`, 'Failed to delete country.');
 }
 
 /**
@@ -204,15 +175,12 @@ export async function deleteCountry(k_country: number): Promise<void> {
  * @returns Created city record.
  */
 export async function createCity(k_country: number, text_name: string): Promise<ReferenceCity> {
-  const o_res = await fetch('/api/v1/cities', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_country, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to create city.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCity };
+  const o_json = await apiSendJson<{ data: ReferenceCity }>(
+    '/api/v1/cities',
+    'POST',
+    { k_country, text_name },
+    'Failed to create city.',
+  );
   return o_json.data;
 }
 
@@ -229,15 +197,12 @@ export async function updateCity(
   k_country: number,
   text_name: string,
 ): Promise<ReferenceCity> {
-  const o_res = await fetch(`/api/v1/cities/${k_city}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_country, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to update city.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCity };
+  const o_json = await apiSendJson<{ data: ReferenceCity }>(
+    `/api/v1/cities/${k_city}`,
+    'PUT',
+    { k_country, text_name },
+    'Failed to update city.',
+  );
   return o_json.data;
 }
 
@@ -247,13 +212,7 @@ export async function updateCity(
  * @param k_city City primary key.
  */
 export async function deleteCity(k_city: number): Promise<void> {
-  const o_res = await fetch(`/api/v1/cities/${k_city}`, {
-    method: 'DELETE',
-    headers: { Accept: 'application/json' },
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to delete city.'));
-  }
+  await apiDelete(`/api/v1/cities/${k_city}`, 'Failed to delete city.');
 }
 
 /**
@@ -267,15 +226,12 @@ export async function createCarModel(
   k_manufacturer: number,
   text_name: string,
 ): Promise<ReferenceCarModel> {
-  const o_res = await fetch('/api/v1/car-models', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_manufacturer, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to create car model.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCarModel };
+  const o_json = await apiSendJson<{ data: ReferenceCarModel }>(
+    '/api/v1/car-models',
+    'POST',
+    { k_manufacturer, text_name },
+    'Failed to create car model.',
+  );
   return o_json.data;
 }
 
@@ -292,15 +248,12 @@ export async function updateCarModel(
   k_manufacturer: number,
   text_name: string,
 ): Promise<ReferenceCarModel> {
-  const o_res = await fetch(`/api/v1/car-models/${k_car_model}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_manufacturer, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to update car model.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceCarModel };
+  const o_json = await apiSendJson<{ data: ReferenceCarModel }>(
+    `/api/v1/car-models/${k_car_model}`,
+    'PUT',
+    { k_manufacturer, text_name },
+    'Failed to update car model.',
+  );
   return o_json.data;
 }
 
@@ -315,15 +268,12 @@ export async function createManufacturer(
   k_country: number,
   text_name: string,
 ): Promise<ReferenceManufacturer> {
-  const o_res = await fetch('/api/v1/manufacturers', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_country, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to create manufacturer.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceManufacturer };
+  const o_json = await apiSendJson<{ data: ReferenceManufacturer }>(
+    '/api/v1/manufacturers',
+    'POST',
+    { k_country, text_name },
+    'Failed to create manufacturer.',
+  );
   return o_json.data;
 }
 
@@ -340,28 +290,13 @@ export async function updateManufacturer(
   k_country: number,
   text_name: string,
 ): Promise<ReferenceManufacturer> {
-  const o_res = await fetch(`/api/v1/manufacturers/${k_manufacturer}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_country, text_name }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to update manufacturer.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceManufacturer };
+  const o_json = await apiSendJson<{ data: ReferenceManufacturer }>(
+    `/api/v1/manufacturers/${k_manufacturer}`,
+    'PUT',
+    { k_country, text_name },
+    'Failed to update manufacturer.',
+  );
   return o_json.data;
-}
-
-/**
- * Dealer record returned by `/api/v1/dealers`.
- */
-export interface ReferenceDealer {
-  k_dealer: number;
-  k_city: number;
-  text_name: string;
-  i_employees: number;
-  i_cars_count?: number;
-  o_city?: ReferenceCity;
 }
 
 /**
@@ -377,15 +312,12 @@ export async function createDealer(
   text_name: string,
   i_employees: number,
 ): Promise<ReferenceDealer> {
-  const o_res = await fetch('/api/v1/dealers', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_city, text_name, i_employees }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to create dealer.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceDealer };
+  const o_json = await apiSendJson<{ data: ReferenceDealer }>(
+    '/api/v1/dealers',
+    'POST',
+    { k_city, text_name, i_employees },
+    'Failed to create dealer.',
+  );
   return o_json.data;
 }
 
@@ -404,15 +336,12 @@ export async function updateDealer(
   text_name: string,
   i_employees: number,
 ): Promise<ReferenceDealer> {
-  const o_res = await fetch(`/api/v1/dealers/${k_dealer}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ k_city, text_name, i_employees }),
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to update dealer.'));
-  }
-  const o_json = (await o_res.json()) as { data: ReferenceDealer };
+  const o_json = await apiSendJson<{ data: ReferenceDealer }>(
+    `/api/v1/dealers/${k_dealer}`,
+    'PUT',
+    { k_city, text_name, i_employees },
+    'Failed to update dealer.',
+  );
   return o_json.data;
 }
 
@@ -422,12 +351,5 @@ export async function updateDealer(
  * @param k_car_model CarModel primary key.
  */
 export async function deleteCarModel(k_car_model: number): Promise<void> {
-  const o_res = await fetch(`/api/v1/car-models/${k_car_model}`, {
-    method: 'DELETE',
-    headers: { Accept: 'application/json' },
-  });
-  if (!o_res.ok) {
-    throw new Error(await extractApiError(o_res, 'Failed to delete car model.'));
-  }
+  await apiDelete(`/api/v1/car-models/${k_car_model}`, 'Failed to delete car model.');
 }
-
