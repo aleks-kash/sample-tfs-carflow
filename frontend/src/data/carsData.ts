@@ -1,4 +1,4 @@
-import type { FleetSettings, PaintWorkOption } from '../types/fleet';
+import type { CarsSettings, PaintWorkOption } from '../types/cars';
 
 /**
  * Available heritage paint work swatches for filtering and vehicle configuration.
@@ -21,7 +21,7 @@ export const PAINT_OPTIONS: PaintWorkOption[] = [
 /**
  * Default local UI preferences.
  */
-export const DEFAULT_SETTINGS: FleetSettings = {
+export const DEFAULT_SETTINGS: CarsSettings = {
   logisticianName: 'H. VON BERG',
   logisticianRole: 'CHIEF LOGISTICIAN',
   distanceUnit: 'KM',

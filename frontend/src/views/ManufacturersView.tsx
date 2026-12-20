@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Check, Pencil, Plus, X } from 'lucide-react';
-import { createManufacturer, fetchCountries, type ReferenceCountry, updateManufacturer } from '../api/referenceApi';
-import type { ChassisCar, ManufacturerInfo, ManufacturerKey } from '../types/fleet';
+import { fetchCountries, type ReferenceCountry } from '../api/countriesApi';
+import { createManufacturer, updateManufacturer } from '../api/manufacturersApi';
+import type { ChassisCar, ManufacturerInfo, ManufacturerKey } from '../types/cars';
 import { MarqueBadge } from '../components/HeritageIcons';
 
 /* ===================== MANUFACTURERS VIEW ===================== */

@@ -1,5 +1,5 @@
 import type { ActiveFilters } from '../components/FilterPanel';
-import type { BodySize, FuelType, NavTab, PaintKey } from '../types/fleet';
+import type { BodySize, FuelType, NavTab, PaintKey } from '../types/cars';
 
 /**
  * URL-synchronized application navigation and filter state.

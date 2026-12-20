@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
-import type { ChassisCar, FuelType } from '../types/fleet';
+import type { ChassisCar, FuelType } from '../types/cars';
 import { MarqueBadge, VehicleSilhouette } from './HeritageIcons';
 
 /**

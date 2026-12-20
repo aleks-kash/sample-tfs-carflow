@@ -89,7 +89,7 @@ export interface ManufacturerInfo {
   specialty: string;
 }
 
-export interface FleetSettings {
+export interface CarsSettings {
   logisticianName: string;
   logisticianRole: string;
   distanceUnit: 'KM' | 'MI';

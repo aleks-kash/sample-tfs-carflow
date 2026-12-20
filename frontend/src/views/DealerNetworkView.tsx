@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Check, MapPin, Pencil, Plus, X } from 'lucide-react';
 import { mapCodeToRegion } from '../api/mappers/carMapper';
-import { createDealer, fetchCities, type ReferenceCity, updateDealer } from '../api/referenceApi';
-import type { ChassisCar, DealerLocation } from '../types/fleet';
+import { fetchCities, type ReferenceCity } from '../api/citiesApi';
+import { createDealer, updateDealer } from '../api/dealersApi';
+import type { ChassisCar, DealerLocation } from '../types/cars';
 
 /* ===================== DEALER NETWORK VIEW ===================== */
 export function DealerNetworkView({

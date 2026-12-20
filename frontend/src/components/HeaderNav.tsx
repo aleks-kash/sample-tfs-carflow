@@ -1,4 +1,4 @@
-import type { NavTab } from '../types/fleet';
+import type { NavTab } from '../types/cars';
 import { CarFlowCrest } from './HeritageIcons';
 
 /**

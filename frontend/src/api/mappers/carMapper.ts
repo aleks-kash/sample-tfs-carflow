@@ -6,7 +6,7 @@ import type {
   ManufacturerInfo,
   PaintKey,
   SilhouetteVariant,
-} from '../../types/fleet';
+} from '../../types/cars';
 
 /**
  * Raw country object returned by the Laravel API.

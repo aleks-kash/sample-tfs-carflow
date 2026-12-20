@@ -5,7 +5,7 @@ import type {
   FuelType,
   ManufacturerInfo,
   PaintKey,
-} from '../types/fleet';
+} from '../types/cars';
 import { apiDelete, apiGetJson, apiSendJson } from './httpClient';
 import {
   adaptApiCar,
@@ -59,7 +59,7 @@ export interface BackendCarsQuery {
 /**
  * Combined fleet dataset loaded from the backend API.
  */
-export interface BackendFleetData {
+export interface BackendCarsData {
   a_cars: ChassisCar[];
   a_dealers: DealerLocation[];
   a_manufacturers: ManufacturerInfo[];
@@ -137,7 +137,7 @@ export async function fetchBackendCarsPage(
  *
  * @returns Combined adapted fleet dataset.
  */
-export async function fetchBackendFleetData(): Promise<BackendFleetData> {
+export async function fetchBackendCarsData(): Promise<BackendCarsData> {
   const [o_cars_json, o_dealers_json, o_mfrs_json, o_meta_result] = await Promise.all([
     apiGetJson<ApiPaginatedResponse<ApiCar>>(
       '/api/v1/cars?i_per_page=100',

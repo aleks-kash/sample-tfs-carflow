@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { fetchBackendCarsPage, fetchBackendFleetData } from '../api/fleetApi';
+import { fetchBackendCarsPage, fetchBackendCarsData } from '../api/carsApi';
 import type { ActiveFilters } from '../components/FilterPanel';
-import type { ChassisCar, DealerLocation, ManufacturerInfo, ManufacturerKey } from '../types/fleet';
+import type { ChassisCar, DealerLocation, ManufacturerInfo, ManufacturerKey } from '../types/cars';
 
 /**
- * Input parameters for the `useFleetData` hook.
+ * Input parameters for the `useCarsData` hook.
  */
-interface UseFleetDataParams {
+interface UseCarsDataParams {
   o_applied_filters: ActiveFilters;
   text_applied_search: string;
   i_current_page: number;
@@ -19,7 +19,7 @@ interface UseFleetDataParams {
  * @param o_params Applied filters, search, and pagination inputs.
  * @returns Reactive fleet collections, loading/error states, and state setters.
  */
-export function useFleetData(o_params: UseFleetDataParams) {
+export function useCarsData(o_params: UseCarsDataParams) {
   const { o_applied_filters, text_applied_search, i_current_page, i_items_per_page } = o_params;
 
   const [a_cars, setCars] = useState<ChassisCar[]>([]);
@@ -40,7 +40,7 @@ export function useFleetData(o_params: UseFleetDataParams) {
 
   useEffect(() => {
     let is_active = true;
-    fetchBackendFleetData()
+    fetchBackendCarsData()
       .then((o_data) => {
         if (!is_active) return;
         setCars(o_data.a_cars);

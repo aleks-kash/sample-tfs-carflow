@@ -10,8 +10,8 @@ import type {
   ManufacturerKey,
   PaintKey,
   SilhouetteVariant,
-} from '../types/fleet';
-import { PAINT_OPTIONS } from '../data/fleetData';
+} from '../types/cars';
+import { PAINT_OPTIONS } from '../data/carsData';
 import { MarqueBadge, VehicleSilhouette } from './HeritageIcons';
 
 interface CarModalProps {

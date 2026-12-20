@@ -1,4 +1,4 @@
-import type { BodySize, FuelType, ManufacturerKey, SilhouetteVariant } from '../types/fleet';
+import type { BodySize, FuelType, ManufacturerKey, SilhouetteVariant } from '../types/cars';
 
 /**
  * Vintage motorsport spoked wire-wheel & gear emblem for CarFlow header

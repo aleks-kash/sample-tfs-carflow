@@ -16,8 +16,8 @@ import type {
   FuelType,
   ManufacturerKey,
   PaintKey,
-} from '../types/fleet';
-import { PAINT_OPTIONS } from '../data/fleetData';
+} from '../types/cars';
+import { PAINT_OPTIONS } from '../data/carsData';
 import { BodySizeIcon, FuelPropulsionIcon, MarqueBadge } from './HeritageIcons';
 
 export interface ActiveFilters {

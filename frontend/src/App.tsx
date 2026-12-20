@@ -3,30 +3,30 @@ import { Loader2, Plus, RotateCcw, Undo2 } from 'lucide-react';
 import type {
   BodySize,
   ChassisCar,
-  FleetSettings,
+  CarsSettings,
   FuelType,
   ManufacturerKey,
   NavTab,
   PaintKey,
-} from './types/fleet';
+} from './types/cars';
 import {
   createBackendCar,
   deleteBackendCar,
   updateBackendCar,
-} from './api/fleetApi';
-import { DEFAULT_SETTINGS } from './data/fleetData';
+} from './api/carsApi';
+import { DEFAULT_SETTINGS } from './data/carsData';
 import { HeaderNav } from './components/HeaderNav';
 import { type ActiveFilters, FilterPanel } from './components/FilterPanel';
 import { ChassisCard } from './components/ChassisCard';
 import { PaginationFooter } from './components/PaginationFooter';
 import { CarModal } from './components/CarModal';
-import { useFleetData } from './hooks/useFleetData';
+import { useCarsData } from './hooks/useCarsData';
 import { DealerNetworkView } from './views/DealerNetworkView';
 import { ManufacturersView } from './views/ManufacturersView';
 import { SettingsView } from './views/SettingsView';
 import { parseUrlState, writeUrlState } from './utils/urlState';
 
-const STORAGE_SETTINGS_KEY = 'carflow_fleet_settings_v1';
+const STORAGE_SETTINGS_KEY = 'carflow_cars_settings_v1';
 
 const EMPTY_FILTERS: ActiveFilters = {
   manufacturers: [],
@@ -36,7 +36,7 @@ const EMPTY_FILTERS: ActiveFilters = {
   fuels: [],
 };
 
-function loadStoredSettings(): FleetSettings {
+function loadStoredSettings(): CarsSettings {
   try {
     const raw = localStorage.getItem(STORAGE_SETTINGS_KEY);
     if (!raw) return DEFAULT_SETTINGS;
@@ -48,7 +48,7 @@ function loadStoredSettings(): FleetSettings {
 
 export default function App() {
   const o_initial_url = useMemo(() => parseUrlState(), []);
-  const [settings, setSettings] = useState<FleetSettings>(() => {
+  const [settings, setSettings] = useState<CarsSettings>(() => {
     const o_stored = loadStoredSettings();
     return o_initial_url.i_per_page
       ? { ...o_stored, itemsPerPage: o_initial_url.i_per_page }
@@ -84,7 +84,7 @@ export default function App() {
     o_dealer_id_map,
     setDealerIdMap,
     triggerRefresh,
-  } = useFleetData({
+  } = useCarsData({
     o_applied_filters: appliedFilters,
     text_applied_search: appliedSearch,
     i_current_page: currentPage,

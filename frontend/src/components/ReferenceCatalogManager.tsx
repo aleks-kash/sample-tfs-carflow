@@ -2,20 +2,19 @@ import { useEffect, useState } from 'react';
 import { Check, Database, Loader2, Pencil, Plus, Trash2, X } from 'lucide-react';
 import {
   createCarModel,
-  createCity,
-  createCountry,
   deleteCarModel,
-  deleteCity,
-  deleteCountry,
-  fetchAllReferences,
   type ReferenceCarModel,
-  type ReferenceCity,
-  type ReferenceCountry,
-  type ReferenceManufacturer,
   updateCarModel,
-  updateCity,
+} from '../api/carModelsApi';
+import { createCity, deleteCity, type ReferenceCity, updateCity } from '../api/citiesApi';
+import {
+  createCountry,
+  deleteCountry,
+  type ReferenceCountry,
   updateCountry,
-} from '../api/referenceApi';
+} from '../api/countriesApi';
+import type { ReferenceManufacturer } from '../api/manufacturersApi';
+import { fetchAllReferences } from '../api/referenceApi';
 
 type ReferenceTab = 'COUNTRIES' | 'CITIES' | 'CAR_MODELS';
 
