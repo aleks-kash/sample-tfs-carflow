@@ -23,6 +23,7 @@ class CountryService
 
         /** @var Country $o_country */
         $o_country = Country::query()->create($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_country->loadCount(['cities', 'manufacturers']);
     }
@@ -41,6 +42,7 @@ class CountryService
         }
 
         $o_country->update($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_country->fresh()?->loadCount(['cities', 'manufacturers']) ?? $o_country;
     }
@@ -63,6 +65,7 @@ class CountryService
 
         try {
             $o_country->delete();
+            MetaService::clearFiltersCache();
         } catch (QueryException $e_query) {
             if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
                 throw ValidationException::withMessages([

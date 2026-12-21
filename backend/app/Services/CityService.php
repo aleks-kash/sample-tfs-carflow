@@ -21,6 +21,7 @@ class CityService
     {
         /** @var City $o_city */
         $o_city = City::query()->create($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_city->load('country')->loadCount('dealers');
     }
@@ -35,6 +36,7 @@ class CityService
     public function update(City $o_city, array $a_data): City
     {
         $o_city->update($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_city->fresh(['country'])?->loadCount('dealers') ?? $o_city;
     }
@@ -57,6 +59,7 @@ class CityService
 
         try {
             $o_city->delete();
+            MetaService::clearFiltersCache();
         } catch (QueryException $e_query) {
             if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
                 throw ValidationException::withMessages([

@@ -21,6 +21,7 @@ class CarModelService
     {
         /** @var CarModel $o_car_model */
         $o_car_model = CarModel::query()->create($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_car_model->load('manufacturer.country')->loadCount('cars');
     }
@@ -35,6 +36,7 @@ class CarModelService
     public function update(CarModel $o_car_model, array $a_data): CarModel
     {
         $o_car_model->update($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_car_model->fresh(['manufacturer.country'])?->loadCount('cars') ?? $o_car_model;
     }
@@ -57,6 +59,7 @@ class CarModelService
 
         try {
             $o_car_model->delete();
+            MetaService::clearFiltersCache();
         } catch (QueryException $e_query) {
             if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
                 throw ValidationException::withMessages([

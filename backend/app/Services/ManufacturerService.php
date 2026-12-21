@@ -21,6 +21,7 @@ class ManufacturerService
     {
         /** @var Manufacturer $o_manufacturer */
         $o_manufacturer = Manufacturer::query()->create($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_manufacturer->load('country')->loadCount(['cars', 'dealers', 'carModels']);
     }
@@ -35,6 +36,7 @@ class ManufacturerService
     public function update(Manufacturer $o_manufacturer, array $a_data): Manufacturer
     {
         $o_manufacturer->update($a_data);
+        MetaService::clearFiltersCache();
 
         return $o_manufacturer->fresh(['country'])?->loadCount(['cars', 'dealers', 'carModels']) ?? $o_manufacturer;
     }
@@ -57,6 +59,7 @@ class ManufacturerService
 
         try {
             $o_manufacturer->delete();
+            MetaService::clearFiltersCache();
         } catch (QueryException $e_query) {
             if (in_array((string) $e_query->getCode(), ['23503', '23000'], true)) {
                 throw ValidationException::withMessages([
