@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, Check, Pencil, Plus, X } from 'lucide-react';
+import { ArrowRight, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { fetchCountries, type ReferenceCountry } from '../api/countriesApi';
-import { createManufacturer, updateManufacturer } from '../api/manufacturersApi';
+import { createManufacturer, deleteManufacturer, updateManufacturer } from '../api/manufacturersApi';
 import type { ChassisCar, ManufacturerInfo, ManufacturerKey } from '../types/cars';
 import { MarqueBadge } from '../components/HeritageIcons';
 
@@ -12,6 +12,7 @@ export function ManufacturersView({
   manufacturerIdMap,
   onManufacturerCreated,
   onManufacturerUpdated,
+  onManufacturerDeleted,
   onSelectMarque,
 }: {
   cars: ChassisCar[];
@@ -19,6 +20,7 @@ export function ManufacturersView({
   manufacturerIdMap?: Record<string, number>;
   onManufacturerCreated?: (o_payload: { k_manufacturer: number; o_next: ManufacturerInfo }) => void;
   onManufacturerUpdated?: (o_payload: { s_old_key: string; o_next: ManufacturerInfo }) => void;
+  onManufacturerDeleted?: (s_key: ManufacturerKey) => void;
   onSelectMarque: (marque: ManufacturerKey) => void;
 }) {
   const a_list = manufacturers ?? [];
@@ -254,6 +256,31 @@ export function ManufacturersView({
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>CANCEL</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={is_saving}
+                        onClick={async () => {
+                          const k_mfr = manufacturerIdMap?.[m.key];
+                          if (!k_mfr) return;
+                          setSaving(true);
+                          setError(null);
+                          try {
+                            await deleteManufacturer(k_mfr);
+                            setEditingKey(null);
+                            onManufacturerDeleted?.(m.key);
+                          } catch (e_err: unknown) {
+                            setError(
+                              e_err instanceof Error ? e_err.message : 'Failed to delete manufacturer.',
+                            );
+                          } finally {
+                            setSaving(false);
+                          }
+                        }}
+                        className="btn-terracotta ml-auto h-8 px-2.5 rounded-[4px] text-[#FBF7EC] text-[12px] font-extrabold uppercase inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>DELETE</span>
                       </button>
                     </div>
                   </div>

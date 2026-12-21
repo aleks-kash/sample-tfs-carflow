@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, MapPin, Pencil, Plus, X } from 'lucide-react';
+import { Check, MapPin, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { mapCodeToRegion } from '../api/mappers/carMapper';
 import { fetchCities, type ReferenceCity } from '../api/citiesApi';
-import { createDealer, updateDealer } from '../api/dealersApi';
+import { createDealer, deleteDealer, updateDealer } from '../api/dealersApi';
 import type { ChassisCar, DealerLocation } from '../types/cars';
 
 /* ===================== DEALER NETWORK VIEW ===================== */
@@ -12,6 +12,7 @@ export function DealerNetworkView({
   cars,
   onDealerCreated,
   onDealerUpdated,
+  onDealerDeleted,
   onSelectDealer,
 }: {
   dealers: DealerLocation[];
@@ -19,6 +20,7 @@ export function DealerNetworkView({
   cars: ChassisCar[];
   onDealerCreated?: (o_payload: { k_dealer: number; o_next: DealerLocation }) => void;
   onDealerUpdated?: (o_next: DealerLocation) => void;
+  onDealerDeleted?: (s_dealer_id: string) => void;
   onSelectDealer: (dealerId: string) => void;
 }) {
   const [s_region_filter, setRegionFilter] = useState<'ALL' | DealerLocation['region']>('ALL');
@@ -320,6 +322,31 @@ export function DealerNetworkView({
                       >
                         <X className="w-3.5 h-3.5" />
                         <span>CANCEL</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={is_saving}
+                        onClick={async () => {
+                          const k_dealer = dealerIdMap?.[o_dealer.id];
+                          if (!k_dealer) return;
+                          setSaving(true);
+                          setError(null);
+                          try {
+                            await deleteDealer(k_dealer);
+                            setEditingId(null);
+                            onDealerDeleted?.(o_dealer.id);
+                          } catch (e_err: unknown) {
+                            setError(
+                              e_err instanceof Error ? e_err.message : 'Failed to delete dealer.',
+                            );
+                          } finally {
+                            setSaving(false);
+                          }
+                        }}
+                        className="btn-terracotta ml-auto h-7 px-2.5 rounded-[3px] text-[#FBF7EC] text-[11.5px] font-extrabold uppercase inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>DELETE</span>
                       </button>
                     </div>
                   </div>

@@ -482,6 +482,16 @@ export default function App() {
               });
               setToast({ message: `Updated manufacturer "${o_updated.o_next.name}".` });
             }}
+            onManufacturerDeleted={(s_key) => {
+              setManufacturersInfo((a_prev) => a_prev.filter((o_m) => o_m.key !== s_key));
+              setManufacturers((a_prev) => a_prev.filter((s_k) => s_k !== s_key));
+              setMfrIdMap((o_prev) => {
+                const o_next = { ...o_prev };
+                delete o_next[s_key];
+                return o_next;
+              });
+              setToast({ message: `Removed manufacturer "${s_key}".` });
+            }}
             onSelectMarque={(marque) => {
               const o_next = { ...EMPTY_FILTERS, manufacturers: [marque] };
               setCarsLoading(true);
@@ -511,6 +521,15 @@ export default function App() {
             onDealerUpdated={(o_updated) => {
               setDealers((a_prev) => a_prev.map((o_d) => (o_d.id === o_updated.id ? o_updated : o_d)));
               setToast({ message: `Updated dealer "${o_updated.name}".` });
+            }}
+            onDealerDeleted={(s_dealer_id) => {
+              setDealers((a_prev) => a_prev.filter((o_d) => o_d.id !== s_dealer_id));
+              setDealerIdMap((o_prev) => {
+                const o_next = { ...o_prev };
+                delete o_next[s_dealer_id];
+                return o_next;
+              });
+              setToast({ message: 'Dealer removed.' });
             }}
             onSelectDealer={(dealerId) => {
               const o_next = { ...EMPTY_FILTERS, dealerId };

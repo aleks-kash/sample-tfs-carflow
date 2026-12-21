@@ -1,5 +1,5 @@
 import type { ReferenceCity } from './citiesApi';
-import { apiSendJson } from './httpClient';
+import { apiDelete, apiSendJson } from './httpClient';
 
 /**
  * Dealer record returned by `/api/v1/dealers`.
@@ -59,3 +59,12 @@ export async function updateDealer(
   return o_json.data;
 }
 
+
+/**
+ * Deletes a dealer by primary key.
+ *
+ * @param k_dealer Dealer primary key.
+ */
+export async function deleteDealer(k_dealer: number): Promise<void> {
+  await apiDelete(`/api/v1/dealers/${k_dealer}`, 'Failed to delete dealer.');
+}

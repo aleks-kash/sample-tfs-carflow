@@ -1,5 +1,5 @@
 import type { ReferenceCountry } from './countriesApi';
-import { apiGetJson, apiSendJson } from './httpClient';
+import { apiDelete, apiGetJson, apiSendJson } from './httpClient';
 
 /**
  * Manufacturer reference record from `/api/v1/manufacturers`.
@@ -66,3 +66,12 @@ export async function updateManufacturer(
   return o_json.data;
 }
 
+
+/**
+ * Deletes a manufacturer by primary key.
+ *
+ * @param k_manufacturer Manufacturer primary key.
+ */
+export async function deleteManufacturer(k_manufacturer: number): Promise<void> {
+  await apiDelete(`/api/v1/manufacturers/${k_manufacturer}`, 'Failed to delete manufacturer.');
+}
