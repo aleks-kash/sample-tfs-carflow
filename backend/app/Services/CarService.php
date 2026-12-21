@@ -27,13 +27,18 @@ class CarService
      */
     public function create(array $a_data): Car
     {
-        $this->assertDealerRepresentsCarModel(
-            (int) $a_data['k_car_model'],
-            isset($a_data['k_dealer']) ? (int) $a_data['k_dealer'] : null
-        );
-
         /** @var Car $o_car */
-        $o_car = Car::query()->create($a_data);
+        $o_car = DB::transaction(function () use ($a_data): Car {
+            $this->assertDealerRepresentsCarModel(
+                (int) $a_data['k_car_model'],
+                isset($a_data['k_dealer']) ? (int) $a_data['k_dealer'] : null
+            );
+
+            /** @var Car $o_created */
+            $o_created = Car::query()->create($a_data);
+
+            return $o_created;
+        });
 
         return $o_car->load(['carModel.manufacturer.country', 'dealer.city.country']);
     }
@@ -55,17 +60,19 @@ class CarService
      */
     public function update(Car $o_car, array $a_data): Car
     {
-        $k_car_model = isset($a_data['k_car_model'])
-            ? (int) $a_data['k_car_model']
-            : (int) $o_car->k_car_model;
+        DB::transaction(function () use ($o_car, $a_data): void {
+            $k_car_model = isset($a_data['k_car_model'])
+                ? (int) $a_data['k_car_model']
+                : (int) $o_car->k_car_model;
 
-        $k_dealer = array_key_exists('k_dealer', $a_data)
-            ? ($a_data['k_dealer'] !== null ? (int) $a_data['k_dealer'] : null)
-            : ($o_car->k_dealer !== null ? (int) $o_car->k_dealer : null);
+            $k_dealer = array_key_exists('k_dealer', $a_data)
+                ? ($a_data['k_dealer'] !== null ? (int) $a_data['k_dealer'] : null)
+                : ($o_car->k_dealer !== null ? (int) $o_car->k_dealer : null);
 
-        $this->assertDealerRepresentsCarModel($k_car_model, $k_dealer);
+            $this->assertDealerRepresentsCarModel($k_car_model, $k_dealer);
 
-        $o_car->update($a_data);
+            $o_car->update($a_data);
+        });
 
         return $o_car->fresh(['carModel.manufacturer.country', 'dealer.city.country']) ?? $o_car;
     }
