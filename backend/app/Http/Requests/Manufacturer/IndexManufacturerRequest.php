@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Manufacturer;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates query parameters for listing cities.
+ * Validates query parameters for listing manufacturers.
  */
-class IndexCityRequest extends FormRequest
+class IndexManufacturerRequest extends FormRequest
 {
     /**
      * Authorizes the request.
@@ -20,8 +20,8 @@ class IndexCityRequest extends FormRequest
     }
 
     /**
-     * Returns validation rules for city listing query parameters:
-     * - `k_country`: Optional existing country primary key filter.
+     * Returns validation rules for manufacturer listing query parameters:
+     * - `text_search`: Optional manufacturer name search string.
      * - `i_per_page`: Optional pagination page size (1–100).
      *
      * @return array<string, list<string>>
@@ -29,7 +29,7 @@ class IndexCityRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'k_country' => ['sometimes', 'integer', 'exists:countries,k_country'],
+            'text_search' => ['sometimes', 'string', 'max:120'],
             'i_per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }

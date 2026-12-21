@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Filters\DealerFilter;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\IndexDealerRequest;
-use App\Http\Requests\StoreDealerRequest;
-use App\Http\Requests\UpdateDealerRequest;
+use App\Http\Requests\Dealer\IndexDealerRequest;
+use App\Http\Requests\Dealer\StoreDealerRequest;
+use App\Http\Requests\Dealer\UpdateDealerRequest;
 use App\Http\Resources\DealerResource;
 use App\Models\Dealer;
 use App\Services\DealerService;

@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\City;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates query parameters for listing countries.
+ * Validates query parameters for listing cities.
  */
-class IndexCountryRequest extends FormRequest
+class IndexCityRequest extends FormRequest
 {
     /**
      * Authorizes the request.
@@ -20,7 +20,8 @@ class IndexCountryRequest extends FormRequest
     }
 
     /**
-     * Returns validation rules for country listing query parameters:
+     * Returns validation rules for city listing query parameters:
+     * - `k_country`: Optional existing country primary key filter.
      * - `i_per_page`: Optional pagination page size (1–100).
      *
      * @return array<string, list<string>>
@@ -28,6 +29,7 @@ class IndexCountryRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'k_country' => ['sometimes', 'integer', 'exists:countries,k_country'],
             'i_per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }

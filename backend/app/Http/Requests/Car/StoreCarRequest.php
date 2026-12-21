@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Car;
 
 use App\Enums\CarColor;
 use App\Enums\CarFuel;

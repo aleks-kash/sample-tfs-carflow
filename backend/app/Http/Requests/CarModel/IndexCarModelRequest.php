@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\CarModel;
 
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * Validates query parameters for listing manufacturers.
+ * Validates query parameters for listing car models.
  */
-class IndexManufacturerRequest extends FormRequest
+class IndexCarModelRequest extends FormRequest
 {
     /**
      * Authorizes the request.
@@ -20,8 +20,8 @@ class IndexManufacturerRequest extends FormRequest
     }
 
     /**
-     * Returns validation rules for manufacturer listing query parameters:
-     * - `text_search`: Optional manufacturer name search string.
+     * Returns validation rules for car model listing query parameters:
+     * - `k_manufacturer`: Optional existing manufacturer primary key filter.
      * - `i_per_page`: Optional pagination page size (1–100).
      *
      * @return array<string, list<string>>
@@ -29,7 +29,7 @@ class IndexManufacturerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'text_search' => ['sometimes', 'string', 'max:120'],
+            'k_manufacturer' => ['sometimes', 'integer', 'exists:manufacturers,k_manufacturer'],
             'i_per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
         ];
     }

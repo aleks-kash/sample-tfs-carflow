@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\IndexManufacturerRequest;
-use App\Http\Requests\StoreManufacturerRequest;
-use App\Http\Requests\UpdateManufacturerRequest;
+use App\Http\Requests\Manufacturer\IndexManufacturerRequest;
+use App\Http\Requests\Manufacturer\StoreManufacturerRequest;
+use App\Http\Requests\Manufacturer\UpdateManufacturerRequest;
 use App\Http\Resources\ManufacturerResource;
 use App\Models\Manufacturer;
 use App\Services\ManufacturerService;

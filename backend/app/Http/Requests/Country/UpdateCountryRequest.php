@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests;
+namespace App\Http\Requests\Country;
 
 use App\Models\Country;
 use Illuminate\Foundation\Http\FormRequest;

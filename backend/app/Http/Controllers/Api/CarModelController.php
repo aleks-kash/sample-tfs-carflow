@@ -3,9 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\IndexCarModelRequest;
-use App\Http\Requests\StoreCarModelRequest;
-use App\Http\Requests\UpdateCarModelRequest;
+use App\Http\Requests\CarModel\IndexCarModelRequest;
+use App\Http\Requests\CarModel\StoreCarModelRequest;
+use App\Http\Requests\CarModel\UpdateCarModelRequest;
 use App\Http\Resources\CarModelResource;
 use App\Models\CarModel;
 use App\Services\CarModelService;
