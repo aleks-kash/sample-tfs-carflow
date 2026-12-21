@@ -79,23 +79,23 @@ export function FilterPanel({
   onRemoveChip,
   onClearAll,
 }: FilterPanelProps) {
-  const manufacturerSwitches: { key: ManufacturerKey | 'ALL'; label: string }[] =
+  const a_manufacturer_switches: { key: ManufacturerKey | 'ALL'; label: string }[] =
     manufacturers && manufacturers.length > 0
       ? [
           { key: 'ALL', label: 'ALL' },
           ...manufacturers.map((s_mfr) => ({ key: s_mfr, label: s_mfr })),
         ]
       : MANUFACTURER_SWITCHES;
-  const [isExpanded, setIsExpanded] = useState(true);
-  const [marqueMenuOpen, setMarqueMenuOpen] = useState(false);
-  const marqueDropdownRef = useRef<HTMLDivElement>(null);
+  const [is_expanded, setIsExpanded] = useState(true);
+  const [is_marque_menu_open, setMarqueMenuOpen] = useState(false);
+  const o_marque_dropdown_ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!marqueMenuOpen) return;
+    if (!is_marque_menu_open) return;
     const handleOutsideClick = (e: MouseEvent) => {
       if (
-        marqueDropdownRef.current &&
-        !marqueDropdownRef.current.contains(e.target as Node)
+        o_marque_dropdown_ref.current &&
+        !o_marque_dropdown_ref.current.contains(e.target as Node)
       ) {
         setMarqueMenuOpen(false);
       }
@@ -109,12 +109,12 @@ export function FilterPanel({
       document.removeEventListener('mousedown', handleOutsideClick);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [marqueMenuOpen]);
+  }, [is_marque_menu_open]);
 
-  const isAllManufacturers = filters.manufacturers.length === 0;
+  const is_all_manufacturers = filters.manufacturers.length === 0;
 
-  const manufacturerSummary = isAllManufacturers
-    ? `All Manufacturers (${manufacturerSwitches.length - 1})`
+  const text_manufacturer_summary = is_all_manufacturers
+    ? `All Manufacturers (${a_manufacturer_switches.length - 1})`
     : filters.manufacturers.length <= 2
       ? filters.manufacturers.join(', ')
       : `${filters.manufacturers.length} Manufacturers Selected`;
@@ -134,7 +134,7 @@ export function FilterPanel({
     <section
       aria-label="Fleet Filters and Selectors"
       className={`heritage-filter-plate relative rounded-[6px] px-4 sm:px-5 ${
-        isExpanded ? 'pt-2.5 pb-3.5' : 'py-2.5'
+        is_expanded ? 'pt-2.5 pb-3.5' : 'py-2.5'
       }`}
     >
       {/* Four Brass Corner Rivets */}
@@ -144,17 +144,17 @@ export function FilterPanel({
       <span className="brass-rivet absolute bottom-2 right-2" aria-hidden="true" />
 
       {/* Pinstripe Section Header with Collapse/Expand Toggle, Search, Apply & Add Car */}
-      <div className={`flex flex-wrap items-center gap-3 px-1 ${isExpanded ? 'mb-3' : ''}`}>
+      <div className={`flex flex-wrap items-center gap-3 px-1 ${is_expanded ? 'mb-3' : ''}`}>
         <button
           type="button"
           onClick={() => setIsExpanded((prev) => !prev)}
-          aria-expanded={isExpanded}
+          aria-expanded={is_expanded}
           aria-controls="fleet-filters-body"
           className="btn-brass h-8 px-2.5 rounded-[3px] text-[11.5px] font-extrabold tracking-[0.08em] text-[#241D12] uppercase inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1A5634]"
         >
           <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>{isExpanded ? 'HIDE' : 'SHOW'}</span>
-          {isExpanded ? (
+          <span>{is_expanded ? 'HIDE' : 'SHOW'}</span>
+          {is_expanded ? (
             <ChevronUp className="w-3.5 h-3.5" />
           ) : (
             <ChevronDown className="w-3.5 h-3.5" />
@@ -163,7 +163,7 @@ export function FilterPanel({
 
         <h2 className="text-[12px] font-extrabold tracking-[0.14em] text-[#4B4235] uppercase whitespace-nowrap">
           FILTERS &amp; SELECTORS
-          {!isExpanded && activeFilterCount > 0 && (
+          {!is_expanded && activeFilterCount > 0 && (
             <span className="ml-2 text-[#1B5836] tabular-nums">
               ({activeFilterCount} ACTIVE)
             </span>
@@ -226,13 +226,13 @@ export function FilterPanel({
       </div>
 
       {/* 5-Column Technical Filter Grid */}
-      {isExpanded && (
+      {is_expanded && (
       <div
         id="fleet-filters-body"
         className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1.05fr_1.05fr_1.45fr_1.45fr_1.05fr] gap-4 xl:gap-0 items-start"
       >
         {/* 1. MANUFACTURER — Select Dropdown with Mechanical Toggle Switches */}
-        <div className="xl:pr-4 xl:border-r xl:border-[#D4C7A8]" ref={marqueDropdownRef}>
+        <div className="xl:pr-4 xl:border-r xl:border-[#D4C7A8]" ref={o_marque_dropdown_ref}>
           <p className="text-[11px] font-extrabold tracking-[0.11em] text-[#433B30] uppercase mb-2">
             MANUFACTURER
           </p>
@@ -240,28 +240,28 @@ export function FilterPanel({
             <button
               type="button"
               aria-haspopup="listbox"
-              aria-expanded={marqueMenuOpen}
+              aria-expanded={is_marque_menu_open}
               onClick={() => setMarqueMenuOpen((prev) => !prev)}
               className="w-full h-9 pl-3 pr-8 bg-[#FBF7EC] border border-[#BEB08E] hover:border-[#9E8F6E] rounded-[4px] text-[13.5px] font-bold text-[#222629] tracking-wide text-left truncate cursor-pointer focus:outline-none focus:border-[#1A5634] focus:ring-1 focus:ring-[#1A5634]"
             >
-              {manufacturerSummary}
+              {text_manufacturer_summary}
             </button>
             <ChevronDown
               className={`w-4 h-4 text-[#5A4F3E] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none transition-transform duration-150 ${
-                marqueMenuOpen ? 'rotate-180' : ''
+                is_marque_menu_open ? 'rotate-180' : ''
               }`}
             />
 
-            {marqueMenuOpen && (
+            {is_marque_menu_open && (
               <div
                 role="listbox"
                 aria-label="Manufacturer toggles"
                 className="absolute left-0 right-0 mt-1.5 z-30 bg-[#FBF7EC] border border-[#B9AA87] rounded-[5px] shadow-lg p-1.5 space-y-0.5 min-w-[215px]"
               >
-                {manufacturerSwitches.map((item) => {
+                {a_manufacturer_switches.map((item) => {
                   const isOn =
                     item.key === 'ALL'
-                      ? isAllManufacturers
+                      ? is_all_manufacturers
                       : filters.manufacturers.includes(item.key);
                   return (
                     <button

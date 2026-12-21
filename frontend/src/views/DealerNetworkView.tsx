@@ -21,7 +21,7 @@ export function DealerNetworkView({
   onDealerUpdated?: (o_next: DealerLocation) => void;
   onSelectDealer: (dealerId: string) => void;
 }) {
-  const [regionFilter, setRegionFilter] = useState<'ALL' | DealerLocation['region']>('ALL');
+  const [s_region_filter, setRegionFilter] = useState<'ALL' | DealerLocation['region']>('ALL');
   const [a_cities, setCities] = useState<ReferenceCity[]>([]);
   const [is_adding, setAdding] = useState<boolean>(false);
   const [text_new_name, setNewName] = useState<string>('');
@@ -125,10 +125,10 @@ export function DealerNetworkView({
     }
   };
 
-  const visibleDealers =
-    regionFilter === 'ALL'
+  const a_visible_dealers =
+    s_region_filter === 'ALL'
       ? dealers
-      : dealers.filter((d) => d.region === regionFilter);
+      : dealers.filter((o_d) => o_d.region === s_region_filter);
 
   return (
     <div className="space-y-4">
@@ -140,24 +140,24 @@ export function DealerNetworkView({
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-[#1B5836]" />
           <span className="text-[13px] font-extrabold tracking-[0.1em] text-[#352F26] uppercase">
-            PADDOCK DEALER NETWORK ({visibleDealers.length} ACTIVE DEPOTS) · CLICK CARD TO EDIT
+            PADDOCK DEALER NETWORK ({a_visible_dealers.length} ACTIVE DEPOTS) · CLICK CARD TO EDIT
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
-            {(['ALL', 'Europe', 'North America', 'Asia-Pacific'] as const).map((region) => (
+            {(['ALL', 'Europe', 'North America', 'Asia-Pacific'] as const).map((s_region) => (
               <button
-                key={region}
+                key={s_region}
                 type="button"
-                onClick={() => setRegionFilter(region)}
+                onClick={() => setRegionFilter(s_region)}
                 className={`px-3 py-1 rounded-[3px] text-[12px] font-extrabold tracking-wider uppercase cursor-pointer transition-colors ${
-                  regionFilter === region
+                  s_region_filter === s_region
                     ? 'bg-[#1A5634] text-[#FBF7EC]'
                     : 'bg-[#E8DFC8] text-[#3C352A] hover:bg-[#DDD1B5]'
                 }`}
               >
-                {region === 'ALL' ? 'ALL REGIONS' : region}
+                {s_region === 'ALL' ? 'ALL REGIONS' : s_region}
               </button>
             ))}
           </div>
@@ -236,20 +236,20 @@ export function DealerNetworkView({
 
       {/* Dealer Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {visibleDealers.map((dealer) => {
-          const liveLogged = cars.filter((c) => c.dealerId === dealer.id).length;
-          const is_editing = s_editing_id === dealer.id;
+        {a_visible_dealers.map((o_dealer) => {
+          const i_live_logged = cars.filter((o_c) => o_c.dealerId === o_dealer.id).length;
+          const is_editing = s_editing_id === o_dealer.id;
 
           return (
             <article
-              key={dealer.id}
+              key={o_dealer.id}
               onClick={() => {
-                if (!is_editing) handleStartEdit(dealer);
+                if (!is_editing) handleStartEdit(o_dealer);
               }}
               className={`heritage-card relative rounded-[6px] p-4 flex flex-col justify-between ${
                 is_editing ? 'ring-2 ring-[#1A5634]' : 'cursor-pointer'
               }`}
-              title={is_editing ? undefined : `Click to edit ${dealer.name}`}
+              title={is_editing ? undefined : `Click to edit ${o_dealer.name}`}
             >
               <span className="brass-rivet absolute top-2 left-2" aria-hidden="true" />
               <span className="brass-rivet absolute top-2 right-2" aria-hidden="true" />
@@ -307,7 +307,7 @@ export function DealerNetworkView({
                       <button
                         type="button"
                         disabled={is_saving}
-                        onClick={() => handleSaveEdit(dealer)}
+                        onClick={() => handleSaveEdit(o_dealer)}
                         className="h-7 px-2.5 rounded-[3px] bg-[#1A5634] text-[#FBF7EC] text-[11.5px] font-extrabold uppercase inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -327,10 +327,10 @@ export function DealerNetworkView({
                   <div className="flex items-start justify-between gap-2 pl-1">
                     <div>
                       <h3 className="text-[18px] font-extrabold text-[#1C2126] uppercase leading-tight">
-                        {dealer.name}
+                        {o_dealer.name}
                       </h3>
                       <p className="text-[12.5px] font-bold tracking-wider text-[#5F5545] uppercase">
-                        {dealer.city} · {dealer.region}
+                        {o_dealer.city} · {o_dealer.region}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -341,20 +341,20 @@ export function DealerNetworkView({
 
                 <div className="mt-3 space-y-1.5 text-[13px] pl-1">
                   <div className="flex justify-between font-bold text-[#4B4336]">
-                    <span>EMPLOYEES: {dealer.leadName.toUpperCase()}</span>
+                    <span>EMPLOYEES: {o_dealer.leadName.toUpperCase()}</span>
                   </div>
                 </div>
               </div>
 
               <div className="mt-3.5 pt-2.5 border-t border-[#DED3B7] flex items-center justify-between">
                 <span className="text-[12px] font-bold text-[#5D5343] uppercase tabular-nums">
-                  {liveLogged} CATALOG CHASSIS LISTED
+                  {i_live_logged} CATALOG CHASSIS LISTED
                 </span>
                 <button
                   type="button"
                   onClick={(o_e) => {
                     o_e.stopPropagation();
-                    onSelectDealer(dealer.id);
+                    onSelectDealer(o_dealer.id);
                   }}
                   className="btn-brass h-7 px-3 rounded-[3px] text-[12px] font-extrabold tracking-wider text-[#231C11] uppercase cursor-pointer"
                 >

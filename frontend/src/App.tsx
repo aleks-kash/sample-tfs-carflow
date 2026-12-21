@@ -48,20 +48,20 @@ function loadStoredSettings(): CarsSettings {
 
 export default function App() {
   const o_initial_url = useMemo(() => parseUrlState(), []);
-  const [settings, setSettings] = useState<CarsSettings>(() => {
+  const [o_settings, setSettings] = useState<CarsSettings>(() => {
     const o_stored = loadStoredSettings();
     return o_initial_url.i_per_page
       ? { ...o_stored, itemsPerPage: o_initial_url.i_per_page }
       : o_stored;
   });
-  const [activeTab, setActiveTab] = useState<NavTab>(o_initial_url.s_tab);
-  const [searchQuery, setSearchQuery] = useState(o_initial_url.text_search);
-  const [appliedSearch, setAppliedSearch] = useState(o_initial_url.text_search);
-  const [filters, setFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
-  const [appliedFilters, setAppliedFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
-  const [currentPage, setCurrentPage] = useState(o_initial_url.i_page);
+  const [s_active_tab, setActiveTab] = useState<NavTab>(o_initial_url.s_tab);
+  const [text_search_query, setSearchQuery] = useState(o_initial_url.text_search);
+  const [text_applied_search, setAppliedSearch] = useState(o_initial_url.text_search);
+  const [o_filters, setFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
+  const [o_applied_filters, setAppliedFilters] = useState<ActiveFilters>(o_initial_url.o_filters);
+  const [i_current_page, setCurrentPage] = useState(o_initial_url.i_page);
 
-  const itemsPerPage = settings.itemsPerPage || 6;
+  const itemsPerPage = o_settings.itemsPerPage || 6;
 
   const {
     a_cars: cars,
@@ -85,41 +85,41 @@ export default function App() {
     setDealerIdMap,
     triggerRefresh,
   } = useCarsData({
-    o_applied_filters: appliedFilters,
-    text_applied_search: appliedSearch,
-    i_current_page: currentPage,
+    o_applied_filters: o_applied_filters,
+    text_applied_search: text_applied_search,
+    i_current_page: i_current_page,
     i_items_per_page: itemsPerPage,
   });
 
   // Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalMode, setModalMode] = useState<'add' | 'edit' | 'inspect'>('add');
-  const [selectedCar, setSelectedCar] = useState<ChassisCar | null>(null);
+  const [is_modal_open, setModalOpen] = useState(false);
+  const [s_modal_mode, setModalMode] = useState<'add' | 'edit' | 'inspect'>('add');
+  const [o_selected_car, setSelectedCar] = useState<ChassisCar | null>(null);
 
-  // Toast with undo support for remove action
-  const [toast, setToast] = useState<{
+  // o_toast with undo support for remove action
+  const [o_toast, setToast] = useState<{
     message: string;
     removedCar?: ChassisCar;
   } | null>(null);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(settings));
+      localStorage.setItem(STORAGE_SETTINGS_KEY, JSON.stringify(o_settings));
     } catch {
       // Ignore storage quota issues
     }
-  }, [settings]);
+  }, [o_settings]);
 
-  // Sync URL address bar whenever tab, applied filters, search, page, or per-page changes
+  // Sync URL address bar whenever tab, applied o_filters, search, page, or per-page changes
   useEffect(() => {
     writeUrlState({
-      s_tab: activeTab,
-      o_filters: appliedFilters,
-      text_search: appliedSearch,
-      i_page: currentPage,
-      i_per_page: settings.itemsPerPage || 6,
+      s_tab: s_active_tab,
+      o_filters: o_applied_filters,
+      text_search: text_applied_search,
+      i_page: i_current_page,
+      i_per_page: o_settings.itemsPerPage || 6,
     });
-  }, [activeTab, appliedFilters, appliedSearch, currentPage, settings.itemsPerPage]);
+  }, [s_active_tab, o_applied_filters, text_applied_search, i_current_page, o_settings.itemsPerPage]);
 
   // Support browser Back / Forward navigation
   useEffect(() => {
@@ -139,32 +139,32 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Auto-dismiss toast after 5s
+  // Auto-dismiss o_toast after 5s
   useEffect(() => {
-    if (!toast) return;
+    if (!o_toast) return;
     const timer = window.setTimeout(() => setToast(null), 5000);
     return () => window.clearTimeout(timer);
-  }, [toast]);
+  }, [o_toast]);
 
   const is_filters_dirty = useMemo(
     () =>
-      JSON.stringify(filters) !== JSON.stringify(appliedFilters) ||
-      searchQuery.trim() !== appliedSearch.trim(),
-    [filters, appliedFilters, searchQuery, appliedSearch],
+      JSON.stringify(o_filters) !== JSON.stringify(o_applied_filters) ||
+      text_search_query.trim() !== text_applied_search.trim(),
+    [o_filters, o_applied_filters, text_search_query, text_applied_search],
   );
 
   const handleApplyFilters = () => {
-    setAppliedFilters(filters);
-    setAppliedSearch(searchQuery);
+    setAppliedFilters(o_filters);
+    setAppliedSearch(text_search_query);
     setCurrentPage(1);
     triggerRefresh();
   };
 
   const totalPages = i_total_pages;
-  const safePage = Math.min(currentPage, totalPages);
+  const safePage = Math.min(i_current_page, totalPages);
   const paginatedCars = a_page_cars;
 
-  // Filter Handlers (update draft state only; backend request fires on APPLY FILTERS)
+  // Filter Handlers (update draft state only; backend request fires on APPLY o_filters)
   const handleToggleManufacturer = (marque: ManufacturerKey | 'ALL') => {
     setCurrentPage(1);
     if (marque === 'ALL') {
@@ -244,7 +244,7 @@ export default function App() {
     triggerRefresh();
   };
 
-  // Update draft search input (applied when user clicks APPLY FILTERS or presses Enter)
+  // Update draft search input (applied when user clicks APPLY o_filters or presses Enter)
   const handleSearchChange = (q: string) => {
     setSearchQuery(q);
   };
@@ -270,7 +270,7 @@ export default function App() {
 
   const handleSaveCar = async (savedCar: ChassisCar) => {
     try {
-      if (modalMode === 'edit' && savedCar.backendId) {
+      if (s_modal_mode === 'edit' && savedCar.backendId) {
         const o_updated = await updateBackendCar(
           savedCar.backendId,
           savedCar,
@@ -317,8 +317,8 @@ export default function App() {
   };
 
   const handleUndoRemove = () => {
-    if (!toast?.removedCar) return;
-    const restored = toast.removedCar;
+    if (!o_toast?.removedCar) return;
+    const restored = o_toast.removedCar;
     setCars((prev) => [restored, ...prev]);
     setToast({
       message: `Restored Chassis #${restored.chassisNumber} to registry.`,
@@ -329,7 +329,7 @@ export default function App() {
     <div className="min-h-screen flex flex-col">
       {/* Heritage Masthead & Racing-Striped Navigation */}
       <HeaderNav
-        activeTab={activeTab}
+        activeTab={s_active_tab}
         onTabChange={setActiveTab}
       />
 
@@ -340,13 +340,13 @@ export default function App() {
             {text_api_error}
           </div>
         )}
-        {activeTab === 'ALL_CARS' && (
+        {s_active_tab === 'ALL_CARS' && (
           <>
             <FilterPanel
-              filters={filters}
+              filters={o_filters}
               dealers={dealers}
               manufacturers={manufacturers}
-              searchQuery={searchQuery}
+              searchQuery={text_search_query}
               onSearchChange={handleSearchChange}
               onApplyFilters={handleApplyFilters}
               onAddCarClick={openAddModal}
@@ -405,7 +405,7 @@ export default function App() {
                   No vehicles match the active selectors
                 </h2>
                 <p className="text-[15px] text-[#5B5242] mt-1 max-w-md mx-auto">
-                  Adjust or reset your manufacturer, paint work, or fuel propulsion filters, or register a new chassis into the logbook.
+                  Adjust or reset your manufacturer, paint work, or fuel propulsion o_filters, or register a new chassis into the logbook.
                 </p>
                 <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                   <button
@@ -414,7 +414,7 @@ export default function App() {
                     className="btn-brass h-9 px-4 rounded-[4px] text-[13px] font-extrabold tracking-wider text-[#221B11] uppercase inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>RESET ALL FILTERS</span>
+                    <span>RESET ALL o_filters</span>
                   </button>
                   <button
                     type="button"
@@ -448,7 +448,7 @@ export default function App() {
           </>
         )}
 
-        {activeTab === 'MANUFACTURERS' && (
+        {s_active_tab === 'MANUFACTURERS' && (
           <ManufacturersView
             cars={cars}
             manufacturers={a_manufacturers_info}
@@ -495,7 +495,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'DEALERS' && (
+        {s_active_tab === 'DEALERS' && (
           <DealerNetworkView
             dealers={dealers}
             dealerIdMap={o_dealer_id_map}
@@ -525,37 +525,37 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'SETTINGS' && <SettingsView />}
+        {s_active_tab === 'SETTINGS' && <SettingsView />}
       </main>
 
       {/* Add / Edit / Inspect Chassis Modal */}
-      {modalOpen && (
+      {is_modal_open && (
         <CarModal
-          key={`${modalMode}-${selectedCar?.id ?? 'new'}`}
-          isOpen={modalOpen}
-        mode={modalMode}
-        car={selectedCar}
+          key={`${s_modal_mode}-${o_selected_car?.id ?? 'new'}`}
+          isOpen={is_modal_open}
+        mode={s_modal_mode}
+        car={o_selected_car}
         dealers={dealers}
         manufacturers={a_manufacturers_info}
-        defaultStatus={settings.defaultStatus}
-        distanceUnit={settings.distanceUnit}
+        defaultStatus={o_settings.defaultStatus}
+        distanceUnit={o_settings.distanceUnit}
         onClose={() => setModalOpen(false)}
         onSave={handleSaveCar}
           onSwitchToEdit={() => setModalMode('edit')}
         />
       )}
 
-      {/* Heritage Feedback Toast with Undo */}
-      {toast && (
+      {/* Heritage Feedback o_toast with Undo */}
+      {o_toast && (
         <div
           role="status"
           aria-live="polite"
           className="fixed bottom-5 right-5 z-50 max-w-md bg-[#1C242B] text-[#FBF7EC] border border-[#8E7A55] rounded-[5px] shadow-xl px-4 py-3 flex items-center gap-3"
         >
           <span className="text-[13.5px] font-bold tracking-wide">
-            {toast.message}
+            {o_toast.message}
           </span>
-          {toast.removedCar && (
+          {o_toast.removedCar && (
             <button
               type="button"
               onClick={handleUndoRemove}

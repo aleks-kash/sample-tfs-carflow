@@ -25,7 +25,7 @@ interface CarModalProps {
   defaultStatus: InspectionStatus;
   distanceUnit: 'KM' | 'MI';
   onClose: () => void;
-  onSave: (car: ChassisCar) => void;
+  onSave: (o_car: ChassisCar) => void;
   onSwitchToEdit: () => void;
 }
 
@@ -52,60 +52,65 @@ function silhouetteForBodySize(
 }
 
 export function CarModal({
-  isOpen,
-  mode,
-  car,
-  dealers,
-  manufacturers = [],
-  defaultStatus,
-  distanceUnit,
+  isOpen: is_open,
+  mode: s_mode,
+  car: o_car,
+  dealers: a_dealers,
+  manufacturers: a_manufacturers = [],
+  defaultStatus: s_default_status,
+  distanceUnit: s_distance_unit,
   onClose,
   onSave,
   onSwitchToEdit,
 }: CarModalProps) {
-  const is_edit_or_inspect = Boolean(car && (mode === 'edit' || mode === 'inspect'));
-  const [chassisNumber, setChassisNumber] = useState(
-    () => (is_edit_or_inspect && car ? car.chassisNumber : String(Math.floor(650 + Math.random() * 340))),
-  );
-  const [modelName, setModelName] = useState(
-    is_edit_or_inspect && car ? car.modelName : 'PORSCHE 911 TARGA 4S',
-  );
-  const [manufacturer, setManufacturer] = useState<ManufacturerKey>(
-    is_edit_or_inspect && car ? car.manufacturer : 'PORSCHE',
-  );
-  const [bodySize, setBodySize] = useState<BodySize>(
-    is_edit_or_inspect && car ? car.bodySize : 'SEDAN',
-  );
-  const [paintKey, setPaintKey] = useState<PaintKey>(
-    is_edit_or_inspect && car ? car.paintKey : 'Irish Green',
-  );
-  const [paintLabel, setPaintLabel] = useState(
-    is_edit_or_inspect && car ? car.paintLabel : 'Irish Green (#14)',
-  );
-  const [fuel, setFuel] = useState<FuelType>(
-    is_edit_or_inspect && car ? car.fuel : 'PETROL',
-  );
-  const [dealerId, setDealerId] = useState(
-    is_edit_or_inspect && car ? car.dealerId : (dealers[0]?.id ?? 'apex-berlin'),
-  );
-  const [chassisId, setChassisId] = useState(
+  const is_edit_or_inspect = Boolean(o_car && (s_mode === 'edit' || s_mode === 'inspect'));
+  const [s_chassis_number, setChassisNumber] = useState(
     () =>
-      is_edit_or_inspect && car
-        ? car.chassisId
+      is_edit_or_inspect && o_car
+        ? o_car.chassisNumber
+        : String(Math.floor(650 + Math.random() * 340)),
+  );
+  const [text_model_name, setModelName] = useState(
+    is_edit_or_inspect && o_car ? o_car.modelName : 'PORSCHE 911 TARGA 4S',
+  );
+  const [s_manufacturer, setManufacturer] = useState<ManufacturerKey>(
+    is_edit_or_inspect && o_car ? o_car.manufacturer : 'PORSCHE',
+  );
+  const [s_body_size, setBodySize] = useState<BodySize>(
+    is_edit_or_inspect && o_car ? o_car.bodySize : 'SEDAN',
+  );
+  const [s_paint_key, setPaintKey] = useState<PaintKey>(
+    is_edit_or_inspect && o_car ? o_car.paintKey : 'Irish Green',
+  );
+  const [text_paint_label, setPaintLabel] = useState(
+    is_edit_or_inspect && o_car ? o_car.paintLabel : 'Irish Green (#14)',
+  );
+  const [s_fuel, setFuel] = useState<FuelType>(
+    is_edit_or_inspect && o_car ? o_car.fuel : 'PETROL',
+  );
+  const [s_dealer_id, setDealerId] = useState(
+    is_edit_or_inspect && o_car ? o_car.dealerId : (a_dealers[0]?.id ?? 'apex-berlin'),
+  );
+  const [s_chassis_id, setChassisId] = useState(
+    () =>
+      is_edit_or_inspect && o_car
+        ? o_car.chassisId
         : `DE-${Math.floor(100 + Math.random() * 899)}-${Math.floor(10 + Math.random() * 89)}`,
   );
-  const [status, setStatus] = useState<InspectionStatus>(
-    is_edit_or_inspect && car ? car.status : defaultStatus,
+  const [s_status, setStatus] = useState<InspectionStatus>(
+    is_edit_or_inspect && o_car ? o_car.status : s_default_status,
   );
-  const [year, setYear] = useState(is_edit_or_inspect && car ? car.year : 2025);
-  const [mileageKm, setMileageKm] = useState(is_edit_or_inspect && car ? car.mileageKm : 450);
-  const [notes, setNotes] = useState(
-    is_edit_or_inspect && car ? (car.notes ?? '') : 'Factory heritage delivery inspection completed.',
+  const [i_year, setYear] = useState(is_edit_or_inspect && o_car ? o_car.year : 2025);
+  const [i_mileage_km, setMileageKm] = useState(is_edit_or_inspect && o_car ? o_car.mileageKm : 450);
+  const [text_notes, setNotes] = useState(
+    is_edit_or_inspect && o_car
+      ? (o_car.notes ?? '')
+      : 'Factory heritage delivery inspection completed.',
   );
-  const [error, setError] = useState('');
+  const [text_error, setError] = useState('');
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!is_open) return;
     const handleKey = (o_e: KeyboardEvent) => {
       if (o_e.key === 'Escape') {
         onClose();
@@ -113,21 +118,21 @@ export function CarModal({
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [isOpen, onClose]);
+  }, [is_open, onClose]);
 
-  if (!isOpen) return null;
+  if (!is_open) return null;
 
-  const selectedPaint =
-    PAINT_OPTIONS.find((p) => p.key === paintKey) ?? PAINT_OPTIONS[0];
-  const selectedMarque =
-    manufacturers.find((m) => m.key === manufacturer) ?? manufacturers[0];
-  const selectedDealer =
-    dealers.find((d) => d.id === dealerId) ?? dealers[0];
-  const previewSilhouette = silhouetteForBodySize(bodySize, manufacturer);
-  const isReadOnly = mode === 'inspect';
+  const o_selected_paint =
+    PAINT_OPTIONS.find((o_p) => o_p.key === s_paint_key) ?? PAINT_OPTIONS[0];
+  const o_selected_marque =
+    a_manufacturers.find((o_m) => o_m.key === s_manufacturer) ?? a_manufacturers[0];
+  const o_selected_dealer =
+    a_dealers.find((o_d) => o_d.id === s_dealer_id) ?? a_dealers[0];
+  const s_preview_silhouette = silhouetteForBodySize(s_body_size, s_manufacturer);
+  const is_read_only = s_mode === 'inspect';
 
   const handlePaintSelect = (s_key: PaintKey) => {
-    const o_opt = PAINT_OPTIONS.find((p) => p.key === s_key);
+    const o_opt = PAINT_OPTIONS.find((o_p) => o_p.key === s_key);
     setPaintKey(s_key);
     if (o_opt) {
       setPaintLabel(`${o_opt.label} (${o_opt.code})`);
@@ -136,48 +141,48 @@ export function CarModal({
 
   const handleSubmit = (o_e: React.FormEvent) => {
     o_e.preventDefault();
-    const trimmedModel = modelName.trim().toUpperCase();
-    const trimmedChassisNum = chassisNumber.trim();
-    const trimmedChassisId = chassisId.trim().toUpperCase();
+    const text_trimmed_model = text_model_name.trim().toUpperCase();
+    const s_trimmed_chassis_num = s_chassis_number.trim();
+    const s_trimmed_chassis_id = s_chassis_id.trim().toUpperCase();
 
-    if (!trimmedModel || !trimmedChassisNum || !trimmedChassisId) {
+    if (!text_trimmed_model || !s_trimmed_chassis_num || !s_trimmed_chassis_id) {
       setError('Please enter Chassis Number, Model Name, and Chassis ID.');
       return;
     }
 
-    const payload: ChassisCar = {
-      id: car && mode === 'edit' ? car.id : `car-${Date.now()}`,
-      chassisNumber: trimmedChassisNum,
-      modelName: trimmedModel,
-      manufacturer,
+    const o_payload: ChassisCar = {
+      id: o_car && s_mode === 'edit' ? o_car.id : `car-${Date.now()}`,
+      chassisNumber: s_trimmed_chassis_num,
+      modelName: text_trimmed_model,
+      manufacturer: s_manufacturer,
       origin:
-        selectedMarque.origin.split(',')[1]?.trim().toUpperCase() ||
-        selectedMarque.origin.toUpperCase(),
-      bodySize,
-      silhouette: previewSilhouette,
-      paintKey,
-      paintLabel: paintLabel.trim() || selectedPaint.label,
-      paintHex: selectedPaint.hex,
-      fuel,
-      dealerId: selectedDealer.id,
-      dealerName: selectedDealer.name,
-      dealerCity: selectedDealer.city,
-      chassisId: trimmedChassisId,
-      status,
-      liveryPrimary: selectedMarque.liveryPrimary,
-      liverySecondary: selectedMarque.liverySecondary,
-      year: Number(year) || 2025,
-      mileageKm: Math.max(0, Number(mileageKm) || 0),
-      notes: notes.trim(),
+        o_selected_marque.origin.split(',')[1]?.trim().toUpperCase() ||
+        o_selected_marque.origin.toUpperCase(),
+      bodySize: s_body_size,
+      silhouette: s_preview_silhouette,
+      paintKey: s_paint_key,
+      paintLabel: text_paint_label.trim() || o_selected_paint.label,
+      paintHex: o_selected_paint.hex,
+      fuel: s_fuel,
+      dealerId: o_selected_dealer.id,
+      dealerName: o_selected_dealer.name,
+      dealerCity: o_selected_dealer.city,
+      chassisId: s_trimmed_chassis_id,
+      status: s_status,
+      liveryPrimary: o_selected_marque.liveryPrimary,
+      liverySecondary: o_selected_marque.liverySecondary,
+      year: Number(i_year) || 2025,
+      mileageKm: Math.max(0, Number(i_mileage_km) || 0),
+      notes: text_notes.trim(),
     };
 
-    onSave(payload);
+    onSave(o_payload);
   };
 
-  const formattedDistance =
-    distanceUnit === 'MI'
-      ? `${Math.round(mileageKm * 0.621371).toLocaleString()} MI`
-      : `${mileageKm.toLocaleString()} KM`;
+  const text_formatted_distance =
+    s_distance_unit === 'MI'
+      ? `${Math.round(i_mileage_km * 0.621371).toLocaleString()} MI`
+      : `${i_mileage_km.toLocaleString()} KM`;
 
   return (
     <div
@@ -199,9 +204,9 @@ export function CarModal({
         <div className="flex items-start justify-between gap-4 border-b border-[#D4C7A8] pb-3">
           <div>
             <p className="text-[11px] font-extrabold tracking-[0.14em] text-[#6A5E4B] uppercase">
-              {mode === 'add'
+              {s_mode === 'add'
                 ? 'NEW CHASSIS ENTRY · LOGBOOK REGISTRATION'
-                : mode === 'edit'
+                : s_mode === 'edit'
                   ? 'MODIFY CHASSIS SPECIFICATION'
                   : 'INSPECTION DOSSIER · VERIFIED ENTRY'}
             </p>
@@ -209,9 +214,9 @@ export function CarModal({
               id="chassis-modal-title"
               className="text-[24px] font-extrabold text-[#1C2126] tracking-wide uppercase leading-tight mt-0.5"
             >
-              {mode === 'add'
+              {s_mode === 'add'
                 ? 'Register Vehicle Chassis'
-                : `CHASSIS #${chassisNumber}: ${modelName}`}
+                : `CHASSIS #${s_chassis_number}: ${text_model_name}`}
             </h2>
           </div>
 
@@ -229,44 +234,44 @@ export function CarModal({
         <div className="mt-4 p-4 bg-[#F3ECDA] border border-[#CFC1A0] rounded-[5px] flex flex-col sm:flex-row items-center gap-4">
           <div className="w-full sm:w-56 shrink-0">
             <VehicleSilhouette
-              variant={previewSilhouette}
-              paintHex={selectedPaint.hex}
-              isWhitePaint={paintKey === 'Grand Prix White'}
+              variant={s_preview_silhouette}
+              paintHex={o_selected_paint.hex}
+              isWhitePaint={s_paint_key === 'Grand Prix White'}
             />
           </div>
           <div className="flex-1 w-full space-y-1.5 text-[13.5px]">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <MarqueBadge manufacturer={manufacturer} className="w-5 h-5" />
+                <MarqueBadge manufacturer={s_manufacturer} className="w-5 h-5" />
                 <span className="font-extrabold text-[#1D2329] uppercase tracking-wide">
-                  {selectedMarque.name} · {year}
+                  {o_selected_marque.name} · {i_year}
                 </span>
               </div>
             </div>
             <p className="text-[#4B4336] font-semibold">
-              {bodySize} · {fuel} · {paintLabel}
+              {s_body_size} · {s_fuel} · {text_paint_label}
             </p>
             <p className="text-[12.5px] font-bold text-[#5E5444] uppercase">
-              {selectedDealer?.name} ({selectedDealer?.city}) · ODOMETER:{' '}
-              <span className="tabular-nums text-[#1E2328]">{formattedDistance}</span>
+              {o_selected_dealer?.name} ({o_selected_dealer?.city}) · ODOMETER:{' '}
+              <span className="tabular-nums text-[#1E2328]">{text_formatted_distance}</span>
             </p>
           </div>
         </div>
 
-        {isReadOnly ? (
+        {is_read_only ? (
           <CarInspectBody
-            s_chassis_id={chassisId}
-            s_status={status}
-            i_year={year}
-            text_notes={notes}
+            s_chassis_id={s_chassis_id}
+            s_status={s_status}
+            i_year={i_year}
+            text_notes={text_notes}
             onClose={onClose}
             onSwitchToEdit={onSwitchToEdit}
           />
         ) : (
           <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            {error && (
+            {text_error && (
               <div className="px-3 py-2 bg-[#FBE5E2] border border-[#C94B3E] rounded-[4px] text-[13px] font-bold text-[#942118]">
-                {error}
+                {text_error}
               </div>
             )}
 
@@ -277,7 +282,7 @@ export function CarModal({
                 </label>
                 <input
                   type="text"
-                  value={chassisNumber}
+                  value={s_chassis_number}
                   onChange={(o_e) => setChassisNumber(o_e.target.value)}
                   placeholder="042"
                   className="w-full h-9 px-3 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
@@ -290,7 +295,7 @@ export function CarModal({
                 </label>
                 <input
                   type="text"
-                  value={modelName}
+                  value={text_model_name}
                   onChange={(o_e) => setModelName(o_e.target.value)}
                   placeholder="PORSCHE TAYCAN 4S"
                   className="w-full h-9 px-3 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] uppercase focus:outline-none focus:border-[#1B5836]"
@@ -304,13 +309,13 @@ export function CarModal({
                   MANUFACTURER
                 </label>
                 <select
-                  value={manufacturer}
+                  value={s_manufacturer}
                   onChange={(o_e) => setManufacturer(o_e.target.value as ManufacturerKey)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {manufacturers.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.key} ({m.origin})
+                  {a_manufacturers.map((o_m) => (
+                    <option key={o_m.key} value={o_m.key}>
+                      {o_m.key} ({o_m.origin})
                     </option>
                   ))}
                 </select>
@@ -321,13 +326,13 @@ export function CarModal({
                   BODY SIZE
                 </label>
                 <select
-                  value={bodySize}
+                  value={s_body_size}
                   onChange={(o_e) => setBodySize(o_e.target.value as BodySize)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {BODY_SIZES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
+                  {BODY_SIZES.map((s_size) => (
+                    <option key={s_size} value={s_size}>
+                      {s_size}
                     </option>
                   ))}
                 </select>
@@ -338,20 +343,20 @@ export function CarModal({
                   FUEL PROPULSION
                 </label>
                 <select
-                  value={fuel}
+                  value={s_fuel}
                   onChange={(o_e) => setFuel(o_e.target.value as FuelType)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {FUEL_TYPES.map((f) => (
-                    <option key={f} value={f}>
-                      {f}
+                  {FUEL_TYPES.map((s_fuel_opt) => (
+                    <option key={s_fuel_opt} value={s_fuel_opt}>
+                      {s_fuel_opt}
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            <PaintSwatchSelect s_paint_key={paintKey} onSelect={handlePaintSelect} />
+            <PaintSwatchSelect s_paint_key={s_paint_key} onSelect={handlePaintSelect} />
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
@@ -359,13 +364,13 @@ export function CarModal({
                   PADDOCK DEALER
                 </label>
                 <select
-                  value={dealerId}
+                  value={s_dealer_id}
                   onChange={(o_e) => setDealerId(o_e.target.value)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[13.5px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {dealers.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name} · {d.city}
+                  {a_dealers.map((o_d) => (
+                    <option key={o_d.id} value={o_d.id}>
+                      {o_d.name} · {o_d.city}
                     </option>
                   ))}
                 </select>
@@ -377,7 +382,7 @@ export function CarModal({
                 </label>
                 <input
                   type="text"
-                  value={chassisId}
+                  value={s_chassis_id}
                   onChange={(o_e) => setChassisId(o_e.target.value)}
                   placeholder="DE-741-90"
                   style={{ fontFamily: 'var(--font-mono-tech)' }}
@@ -390,13 +395,13 @@ export function CarModal({
                   INSPECTION STAMP
                 </label>
                 <select
-                  value={status}
+                  value={s_status}
                   onChange={(o_e) => setStatus(o_e.target.value as InspectionStatus)}
                   className="w-full h-9 px-2.5 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[13px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 >
-                  {STATUS_OPTIONS.map((st) => (
-                    <option key={st} value={st}>
-                      {st}
+                  {STATUS_OPTIONS.map((s_st) => (
+                    <option key={s_st} value={s_st}>
+                      {s_st}
                     </option>
                   ))}
                 </select>
@@ -412,7 +417,7 @@ export function CarModal({
                   type="number"
                   min={1950}
                   max={2030}
-                  value={year}
+                  value={i_year}
                   onChange={(o_e) => setYear(Number(o_e.target.value))}
                   className="w-full h-9 px-3 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] tabular-nums focus:outline-none focus:border-[#1B5836]"
                 />
@@ -425,7 +430,7 @@ export function CarModal({
                 <input
                   type="number"
                   min={0}
-                  value={mileageKm}
+                  value={i_mileage_km}
                   onChange={(o_e) => setMileageKm(Number(o_e.target.value))}
                   className="w-full h-9 px-3 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] font-bold text-[#1C2126] tabular-nums focus:outline-none focus:border-[#1B5836]"
                 />
@@ -437,7 +442,7 @@ export function CarModal({
                 </label>
                 <input
                   type="text"
-                  value={paintLabel}
+                  value={text_paint_label}
                   onChange={(o_e) => setPaintLabel(o_e.target.value)}
                   className="w-full h-9 px-3 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[13.5px] font-bold text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
                 />
@@ -450,7 +455,7 @@ export function CarModal({
               </label>
               <textarea
                 rows={2}
-                value={notes}
+                value={text_notes}
                 onChange={(o_e) => setNotes(o_e.target.value)}
                 placeholder="Mechanical status, tire wear, battery SOH, or delivery remarks..."
                 className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#C2B391] rounded-[4px] text-[14px] text-[#1C2126] focus:outline-none focus:border-[#1B5836]"
@@ -470,7 +475,7 @@ export function CarModal({
                 className="btn-terracotta h-9 px-5 rounded-[4px] text-[#FBF7EC] text-[13.5px] font-extrabold tracking-wider uppercase inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Save className="w-4 h-4" />
-                <span>{mode === 'add' ? 'LOG CHASSIS' : 'SAVE CHANGES'}</span>
+                <span>{s_mode === 'add' ? 'LOG CHASSIS' : 'SAVE CHANGES'}</span>
               </button>
             </div>
           </form>
